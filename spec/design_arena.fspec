@@ -1,0 +1,21 @@
+# DESIGN 64-byte Architectural, Fashion & Spatial Aesthetics Arena (FLOW v10.2.0)
+arena 1 design_work_cell DESIGN_FLOW_ARENA_H design_cell64_t design_work_map_t design_work_arena_t
+
+layout work_cell design_work_cell_t
+  field work_id 0 u32 1
+  field label 32 u32 1
+  field bpb_32_q12 64 i32 1
+  field bpb_256_q12 96 i32 1
+  field fg_bg_gap_q12 128 i32 1
+  field sym_bpb_gap_q12 160 i32 1
+  field bilateral_sym_q16 192 u32 1
+  field ortho_align_q16 224 u32 1
+  field prop_balance_q16 256 u32 1
+  field neg_space_q16 288 u32 1
+  field edge_gini_q16 320 u32 1
+  field palette_entropy_q16 352 u32 1
+  field fusion_score_q16 384 i32 1
+  field pad0 416 u32 1
+  field digest64 448 u64 1
+
+region cells 0 1 work_cell DESIGN_SLOT_CELL -

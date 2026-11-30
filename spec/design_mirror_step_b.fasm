@@ -1,0 +1,26 @@
+module design_mirror_step_b
+mult linear
+flags 1
+input x 16
+input y 16
+input rx 1
+input ry 1
+c0:16 = CONST 0
+c1:16 = CONST 1
+c127:16 = CONST 127
+rx16:16 = AND rx c1
+m_rx:16 = SUB c0 rx16
+m_rx_127:16 = AND m_rx c127
+x_rot:16 = XOR x m_rx_127
+y_rot:16 = XOR y m_rx_127
+ry16:16 = AND ry c1
+m_ry:16 = SUB c0 ry16
+nm_ry:16 = NOT m_ry
+x_part_stay:16 = AND x m_ry
+x_part_swap:16 = AND y_rot nm_ry
+nx:16 = XOR x_part_stay x_part_swap
+y_part_stay:16 = AND y m_ry
+y_part_swap:16 = AND x_rot nm_ry
+ny:16 = XOR y_part_stay y_part_swap
+output nx
+output ny

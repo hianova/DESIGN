@@ -1,0 +1,16 @@
+module design_mirror_step_a
+mult linear
+flags 1
+input x 16
+input y 16
+input rx 1
+input ry 1
+c127:16 = CONST 127
+x_inv:16 = XOR x c127
+y_inv:16 = XOR y c127
+x_flip:16 = SEL rx x x_inv
+y_flip:16 = SEL rx y y_inv
+nx:16 = SEL ry y_flip x
+ny:16 = SEL ry x_flip y
+output nx
+output ny

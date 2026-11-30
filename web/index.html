@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DESIGN — INFO (Algorithmic MDL) vs BLOOM (Metal 3 Tectonic-Spatial) Explorer</title>
+  <style>
+    :root {
+      --bg: #0b0f16;
+      --panel: #131923;
+      --border: #263244;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --arch: #f2b705;
+      --fashion: #e06cff;
+      --spatial: #58a6ff;
+      --landscape: #3fb950;
+      --control: #7d8590;
+      --craft: #ff7b72;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 44px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.48rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+    .card .k { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card .v { font-size: 1.38rem; font-weight: 700; margin-top: 4px; }
+    .card .m { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) { .grid, .grid-2 { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 1.03rem; }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+    select {
+      background: #0d1219;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+    canvas {
+      width: 100%;
+      height: 410px;
+      background: #090d12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: crosshair;
+      display: block;
+    }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; margin-top: 8px; color: var(--muted); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .badge-info { background: #1f334a; color: #79c0ff; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; }
+    .badge-bloom { background: #2d2415; color: #f2b705; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; }
+    .insp-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #222b38; font-size: 0.82rem; }
+    .bar-bg { background: #0c1118; border-radius: 4px; height: 8px; width: 100%; overflow: hidden; margin-top: 4px; }
+    .bar-fg { height: 100%; border-radius: 4px; }
+    a { color: #58a6ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h1>DESIGN — 四大設計支柱 × 日常對照 × 零樣本工藝：<code>INFO</code> 與 <code>BLOOM</code> 雙引擎互動儀表板</h1>
+  <div class="sub" id="subtitle">Loading ../build/design_study_results.json ...</div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>雙引擎特徵空間散佈圖（點擊任一樣本檢視來源與完整數值）</h2>
+      <div class="controls">
+        <label>X 軸：<select id="xSel"></select></label>
+        <label>Y 軸：<select id="ySel"></select></label>
+        <label>篩選群組：
+          <select id="filterSel">
+            <option value="all">全部 96 件（40 設計 + 40 對照 + 16 零樣本工藝）</option>
+            <option value="design_ctrl">主研究 80 件（40 設計 vs 40 對照）</option>
+            <option value="architecture">僅建築 (10) + 對照 (40)</option>
+            <option value="fashion">僅時裝 (10) + 對照 (40)</option>
+            <option value="spatial">僅室內空間 (10) + 對照 (40)</option>
+            <option value="landscape">僅景觀園林 (10) + 對照 (40)</option>
+            <option value="zeroshot_craft">僅零樣本工藝 (16) + 對照 (40)</option>
+          </select>
+        </label>
+      </div>
+      <canvas id="scatter" width="780" height="410"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--arch)"></span>建築 Architecture (10)</span>
+        <span><span class="dot" style="background:var(--fashion)"></span>時裝 Fashion (10)</span>
+        <span><span class="dot" style="background:var(--spatial)"></span>室內空間 Spatial (10)</span>
+        <span><span class="dot" style="background:var(--landscape)"></span>景觀 Landscape (10)</span>
+        <span><span class="dot" style="background:var(--control)"></span>日常對照 Control (40)</span>
+        <span><span class="dot" style="background:var(--craft)"></span>零樣本工藝 Craft (16, 菱形)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>樣本檢視器 (Sample Inspector)</h2>
+      <div id="inspector" class="mono" style="font-size:0.82rem; color:var(--muted)">
+        點擊左側散佈圖上的任意樣本點，即可檢視作者／典藏出處、模型預測機率與 21 維 INFO / BLOOM 特徵。
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>四大設計支柱分離表現 (Per-Pillar LOOCV Accuracy)</h2>
+      <table id="pillarTable">
+        <thead>
+          <tr><th>支柱 (n=10)</th><th>INFO_all</th><th>BLOOM_all</th><th>FUSION_all</th><th>FUSION_top3</th><th>Mean p</th><th>最強特徵 (vs Control)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>零樣本陶瓷與工業工藝遷移 (Zero-Shot Craft, n=16)</h2>
+      <table id="craftTable">
+        <thead>
+          <tr><th>模型</th><th>命中數</th><th>命中率</th><th>陶瓷 (8)</th><th>工業椅器 (8)</th><th>Craft vs Ctrl AUC</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>全 21 維特徵統計分離力排行（Design n=40 vs Control n=40, 2,000-shuffle 置換檢定）</h2>
+    <table id="featTable">
+      <thead>
+        <tr>
+          <th>引擎</th><th>特徵</th><th>Design (n=40)</th><th>Control (n=40)</th>
+          <th>Cohen's d</th><th>ROC-AUC</th><th>p-value</th><th>方向</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+<script>
+let STUDY = null;
+let MANIFEST = {};
+let POINTS = [];
+
+const PILLAR_COLORS = {
+  architecture: '#f2b705',
+  fashion: '#e06cff',
+  spatial: '#58a6ff',
+  landscape: '#3fb950',
+  control: '#7d8590',
+  ceramic_craft: '#ff7b72',
+  industrial_craft: '#ffa657',
+};
+
+async function init() {
+  try {
+    const [rRes, mRes] = await Promise.all([
+      fetch('../build/design_study_results.json'),
+      fetch('../docs/CORPUS_MANIFEST.json')
+    ]);
+    STUDY = await rRes.json();
+    const mJson = await mRes.json();
+    for (const p of (mJson.items || [])) MANIFEST[p.id] = p;
+
+    const sc = STUDY.sample_counts;
+    document.getElementById('subtitle').textContent =
+      `樣本：${sc.design} 精選設計（建築/時裝/空間/景觀各 10）+ ${sc.control} 日常對照 + ${sc.zeroshot_craft} 零樣本工藝（全部去 EXIF、256×256 Lanczos、作者去重） | ` +
+      `Metal GPU (${STUDY.metal_device}): ${Number(STUDY.metal_total_gpu_ms).toFixed(2)} ms / ${sc.design + sc.control + sc.zeroshot_craft} 張`;
+
+    renderCards();
+    renderControls();
+    renderPillarTable();
+    renderCraftTable();
+    renderFeatTable();
+    drawScatter();
+  } catch (e) {
+    document.getElementById('subtitle').textContent =
+      '無法直接以 file:// 讀取 JSON；請在 DESIGN 根目錄執行 python3 -m http.server 8765 後開啟 http://localhost:8765/web/index.html';
+  }
+}
+
+function renderCards() {
+  const ab = STUDY.ablation;
+  const zs = STUDY.zeroshot_craft.summary;
+  const items = [
+    ['INFO-Only (All 11)', ab.INFO_all, `${(zs.INFO_all.craft_positive_rate*100).toFixed(1)}% Craft`],
+    ['INFO-Only (Top 3)', ab.INFO_top3, `${(zs.INFO_top3.craft_positive_rate*100).toFixed(1)}% Craft (AUC ${zs.INFO_top3.craft_vs_control_auc.toFixed(3)})`],
+    ['BLOOM Metal 3 (All 10)', ab.BLOOM_all, `${(zs.BLOOM_all.craft_positive_rate*100).toFixed(1)}% Craft`],
+    ['BLOOM Metal 3 (Top 3)', ab.BLOOM_top3, `${(zs.BLOOM_top3.craft_positive_rate*100).toFixed(1)}% Craft`],
+    ['INFO ⊕ BLOOM (Top 6)', ab.FUSION_top3, `${(zs.FUSION_top3.craft_positive_rate*100).toFixed(1)}% Craft (AUC ${zs.FUSION_top3.craft_vs_control_auc.toFixed(3)})`],
+  ];
+  document.getElementById('cards').innerHTML = items.map(([name, m, zsNote]) => `
+    <div class="card">
+      <div class="k">${name}</div>
+      <div class="v">${m.cv5_auc.toFixed(4)} <span style="font-size:0.85rem;color:var(--muted)">5-Fold AUC</span></div>
+      <div class="m">LOOCV: ${(m.loocv_acc*100).toFixed(1)}% (AUC ${m.loocv_auc.toFixed(4)}) | 5-Fold: ${(m.cv5_acc*100).toFixed(1)}%</div>
+      <div class="m">Zero-Shot: ${zsNote}</div>
+    </div>
+  `).join('');
+}
+
+function renderControls() {
+  const feats = STUDY.feature_stats.map(s => s.feature);
+  const xSel = document.getElementById('xSel');
+  const ySel = document.getElementById('ySel');
+  for (const f of feats) {
+    xSel.add(new Option(f, f));
+    ySel.add(new Option(f, f));
+  }
+  xSel.value = feats.includes('info_bpb_128') ? 'info_bpb_128' : feats[0];
+  ySel.value = feats.includes('bloom_neg_space_ratio') ? 'bloom_neg_space_ratio' : feats[1];
+  xSel.onchange = drawScatter;
+  ySel.onchange = drawScatter;
+  document.getElementById('filterSel').onchange = drawScatter;
+}
+
+function renderPillarTable() {
+  const tb = document.querySelector('#pillarTable tbody');
+  const order = ['fashion', 'architecture', 'landscape', 'spatial'];
+  tb.innerHTML = order.map(p => {
+    const prof = STUDY.pillar_profiles[p];
+    const top1 = prof.top_separators_vs_control[0];
+    return `
+      <tr>
+        <td><span class="dot" style="background:${PILLAR_COLORS[p]}"></span><b>${p}</b></td>
+        <td class="mono">${(prof.loocv_acc_info*100).toFixed(1)}%</td>
+        <td class="mono">${(prof.loocv_acc_bloom*100).toFixed(1)}%</td>
+        <td class="mono">${(prof.loocv_acc_fusion*100).toFixed(1)}%</td>
+        <td class="mono"><b>${(prof.loocv_acc_fusion_top3*100).toFixed(1)}%</b></td>
+        <td class="mono">${prof.mean_fusion_prob.toFixed(3)}</td>
+        <td class="mono">${top1.feature} (d=${top1.cohen_d >= 0 ? '+' : ''}${top1.cohen_d.toFixed(2)}, p=${top1.perm_p.toFixed(4)})</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderCraftTable() {
+  const tb = document.querySelector('#craftTable tbody');
+  const sum = STUDY.zeroshot_craft.summary;
+  tb.innerHTML = Object.entries(sum).map(([k, v]) => `
+    <tr>
+      <td class="mono"><b>${k}</b></td>
+      <td class="mono">${v.craft_hits}/${v.craft_total}</td>
+      <td class="mono"><b>${(v.craft_positive_rate*100).toFixed(1)}%</b></td>
+      <td class="mono">${(v.ceramic_positive_rate*100).toFixed(1)}%</td>
+      <td class="mono">${(v.industrial_positive_rate*100).toFixed(1)}%</td>
+      <td class="mono">${v.craft_vs_control_auc.toFixed(4)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderFeatTable() {
+  const tb = document.querySelector('#featTable tbody');
+  tb.innerHTML = STUDY.feature_stats.map(s => `
+    <tr>
+      <td><span class="${s.engine === 'INFO' ? 'badge-info' : 'badge-bloom'}">${s.engine}</span></td>
+      <td class="mono">${s.feature}</td>
+      <td class="mono">${s.design_mean.toFixed(4)} ± ${s.design_std.toFixed(4)}</td>
+      <td class="mono">${s.control_mean.toFixed(4)} ± ${s.control_std.toFixed(4)}</td>
+      <td class="mono">${s.cohen_d >= 0 ? '+' : ''}${s.cohen_d.toFixed(3)}</td>
+      <td class="mono">${s.abs_auc.toFixed(4)}</td>
+      <td class="mono">${s.perm_p.toFixed(4)}</td>
+      <td>${s.direction}</td>
+    </tr>
+  `).join('');
+}
+
+function drawScatter() {
+  const xf = document.getElementById('xSel').value;
+  const yf = document.getElementById('ySel').value;
+  const filt = document.getElementById('filterSel').value;
+  const cv = document.getElementById('scatter');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, pad = 52;
+  ctx.clearRect(0, 0, W, H);
+
+  const combined = [...STUDY.items, ...STUDY.zeroshot_craft.items];
+  const visible = combined.filter(r => {
+    if (filt === 'all') return true;
+    if (filt === 'design_ctrl') return r.label >= 0;
+    if (filt === 'zeroshot_craft') return r.label === -1 || r.label === 0;
+    return r.pillar === filt || r.label === 0;
+  });
+
+  const xs = combined.map(r => Number(r[xf]));
+  const ys = combined.map(r => Number(r[yf]));
+  const xmin = Math.min(...xs), xmax = Math.max(...xs) + 1e-6;
+  const ymin = Math.min(...ys), ymax = Math.max(...ys) + 1e-6;
+
+  ctx.strokeStyle = '#263244';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(pad, 20, W - pad - 20, H - pad - 20);
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '11px monospace';
+  ctx.fillText(xmin.toFixed(2), pad, H - 14);
+  ctx.fillText(xmax.toFixed(2), W - 62, H - 14);
+  ctx.fillText(ymax.toFixed(2), 6, 30);
+  ctx.fillText(ymin.toFixed(2), 6, H - pad);
+
+  POINTS = [];
+  for (const r of visible) {
+    const px = pad + ((Number(r[xf]) - xmin) / (xmax - xmin)) * (W - pad - 32);
+    const py = (H - pad) - ((Number(r[yf]) - ymin) / (ymax - ymin)) * (H - pad - 32);
+    POINTS.push({ px, py, rec: r });
+    ctx.fillStyle = PILLAR_COLORS[r.pillar] || '#ffffff';
+    ctx.beginPath();
+    if (r.label === -1) {
+      ctx.moveTo(px, py - 6.5);
+      ctx.lineTo(px + 6.5, py);
+      ctx.lineTo(px, py + 6.5);
+      ctx.lineTo(px - 6.5, py);
+      ctx.closePath();
+      ctx.fill();
+    } else if (r.label === 0) {
+      ctx.globalAlpha = 0.65;
+      ctx.arc(px, py, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+    } else {
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+document.getElementById('scatter').addEventListener('click', (ev) => {
+  if (!POINTS.length) return;
+  const cv = ev.target;
+  const rect = cv.getBoundingClientRect();
+  const mx = (ev.clientX - rect.left) * (cv.width / rect.width);
+  const my = (ev.clientY - rect.top) * (cv.height / rect.height);
+  let best = null, bestD = 1e9;
+  for (const p of POINTS) {
+    const d = (p.px - mx) ** 2 + (p.py - my) ** 2;
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  if (best && bestD < 400) {
+    const r = best.rec;
+    const m = MANIFEST[r.id] || {};
+    const prob = r.label === -1 ? r.zeroshot_fusion_top3_prob : r.loocv_fusion_prob;
+    const probLabel = r.label === -1 ? 'Zero-Shot FUSION_top3' : 'LOOCV FUSION_all';
+    const keys = [
+      'bloom_tonal_span', 'bloom_neg_space_ratio', 'bloom_focus_ratio',
+      'bloom_bilateral_sym', 'bloom_edge_gini', 'bloom_prop_balance',
+      'bloom_ortho_align', 'bloom_palette_entropy', 'bloom_mean_sat',
+      'info_bpb_32', 'info_bpb_128', 'info_bpb_256',
+      'info_scale_gap', 'info_fg_bg_gap', 'info_mirror_gap'
+    ];
+    document.getElementById('inspector').innerHTML = `
+      <div style="color:var(--text); font-weight:700; margin-bottom:4px">
+        <span class="dot" style="background:${PILLAR_COLORS[r.pillar]}"></span>${r.id} (${r.pillar} / ${r.group})
+      </div>
+      <div style="margin-bottom:4px; color:var(--text)">${r.title}</div>
+      <div style="margin-bottom:4px">${probLabel}: <b>${Number(prob).toFixed(4)}</b> | Source: ${r.source}</div>
+      ${m.artist ? `<div style="margin-bottom:4px">Artist/ID: ${m.artist}</div>` : ''}
+      ${m.page_url ? `<div style="margin-bottom:8px"><a href="${m.page_url}" target="_blank">檢視來源出處 (${r.source})</a></div>` : ''}
+      ${keys.map(k => `<div class="insp-row"><span>${k}</span><span>${Number(r[k]).toFixed(4)}</span></div>`).join('')}
+    `;
+  }
+});
+
+init();
+</script>
+</body>
+</html>

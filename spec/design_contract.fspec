@@ -1,0 +1,11 @@
+# DESIGN Aesthetic Fusion Weights & Score Contract (FLOW v10.2.0)
+contract design_fusion_guard proved_static 1 1
+  var w_info_q16 0 131072
+  var w_bloom_q16 0 131072
+  var w_sum 65536 65536
+  var margin_q16 0 65536
+  pre w_info_q16 <= 65536
+  pre w_bloom_q16 <= 65536
+  post margin_q16 == w_sum - w_info_q16
+  inv margin_q16 >= 0
+  frame w_bloom_q16
