@@ -92,3 +92,41 @@
 (assert (bvugt scale_gap #x0000))
 (check-sat)
 (pop)
+
+; -----------------------------------------------------------------------------
+; Check 7 (expect UNSAT): Style corridor friction is Q16-bounded and zero iff inside [lo, hi]
+; -----------------------------------------------------------------------------
+(push)
+(declare-const lo_q16 (_ BitVec 32))
+(declare-const hi_q16 (_ BitVec 32))
+(declare-const val_q16 (_ BitVec 32))
+(assert (bvule lo_q16 hi_q16))
+(assert (bvule hi_q16 #x00010000))
+(assert (bvule val_q16 #x00010000))
+(define-fun friction_q16 () (_ BitVec 32)
+  (ite (bvult val_q16 lo_q16) (bvsub lo_q16 val_q16)
+    (ite (bvugt val_q16 hi_q16) (bvsub val_q16 hi_q16) #x00000000)))
+(assert (or (bvugt friction_q16 #x00010000)
+            (not (= (= friction_q16 #x00000000)
+                    (and (bvule lo_q16 val_q16) (bvule val_q16 hi_q16))))))
+(check-sat)
+(pop)
+
+; -----------------------------------------------------------------------------
+; Check 8 (expect UNSAT): Strict A/B revision improvement bounds (Q16 overflow-free)
+; -----------------------------------------------------------------------------
+(push)
+(declare-const f_info_a (_ BitVec 32))
+(declare-const f_bloom_a (_ BitVec 32))
+(declare-const f_info_b (_ BitVec 32))
+(declare-const f_bloom_b (_ BitVec 32))
+(assert (bvule f_info_a #x00010000))
+(assert (bvule f_bloom_a #x00010000))
+(assert (bvule f_info_b f_info_a))
+(assert (bvule f_bloom_b f_bloom_a))
+(assert (or (bvult f_info_b f_info_a) (bvult f_bloom_b f_bloom_a)))
+(define-fun total_a () (_ BitVec 32) (bvadd f_info_a f_bloom_a))
+(define-fun total_b () (_ BitVec 32) (bvadd f_info_b f_bloom_b))
+(assert (or (bvugt total_a #x00020000) (not (bvult total_b total_a))))
+(check-sat)
+(pop)

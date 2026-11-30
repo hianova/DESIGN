@@ -92,4 +92,69 @@ theorem fusion_score_monotone (wI wB i1 i2 b1 b2 : Nat)
     wI * i1 + wB * b1 ≤ wI * i2 + wB * b2 := by
   exact Nat.add_le_add (Nat.mul_le_mul_left wI hi) (Nat.mul_le_mul_left wB hb)
 
+/-- Style-corridor friction distance from `v` to `[lo, hi]`: `0` inside the corridor,
+    otherwise the positive undershoot or overshoot distance. -/
+def corridorFriction (lo hi v : Nat) : Nat :=
+  if v < lo then lo - v
+  else if v > hi then v - hi
+  else 0
+
+theorem corridor_zero_friction_iff_inside (lo hi v : Nat) (_hRange : lo ≤ hi) :
+    corridorFriction lo hi v = 0 ↔ lo ≤ v ∧ v ≤ hi := by
+  unfold corridorFriction
+  split <;> try split
+  all_goals omega
+
+/-- Total revision friction across INFO and BLOOM axes. -/
+def totalFriction (fInfo fBloom : Nat) : Nat := fInfo + fBloom
+
+/-- An A/B revision that does not worsen either axis and strictly reduces at least one
+    strictly decreases total friction. -/
+theorem diff_improvement_strict_decrease (iBefore bBefore iAfter bAfter : Nat)
+    (hi : iAfter ≤ iBefore) (hb : bAfter ≤ bBefore)
+    (hStrict : iAfter < iBefore ∨ bAfter < bBefore) :
+    totalFriction iAfter bAfter < totalFriction iBefore bBefore := by
+  unfold totalFriction
+  omega
+
+/-- Active bin count (support size) of a quantized palette histogram. -/
+def paletteSupport : List Nat → Nat
+  | [] => 0
+  | x :: xs => (if x > 0 then 1 else 0) + paletteSupport xs
+
+/-- Pointwise dominance between equal-length palette histograms (`p[i] ≤ q[i]`). -/
+def paletteSubsumes : List Nat → List Nat → Prop
+  | [], [] => True
+  | x :: xs, y :: ys => x ≤ y ∧ paletteSubsumes xs ys
+  | _, _ => False
+
+theorem compat_palette_support_monotone :
+    ∀ p q : List Nat, paletteSubsumes p q → paletteSupport p ≤ paletteSupport q
+  | [], [], _ => Nat.le_refl 0
+  | x :: xs, y :: ys, ⟨hxy, hrest⟩ => by
+      have ih := compat_palette_support_monotone xs ys hrest
+      unfold paletteSupport
+      split <;> split <;> omega
+  | [], _ :: _, h => False.elim h
+  | _ :: _, [], h => False.elim h
+
+/-- A pillar-specialized corridor `[pLo, pHi]` nested inside a global corridor `[gLo, gHi]`
+    refines global acceptability: pillar compliance implies global compliance, and global
+    friction never exceeds pillar-specialized friction. -/
+theorem pillar_specialization_refines_global (gLo gHi pLo pHi v : Nat)
+    (hLo : gLo ≤ pLo) (_hRange : pLo ≤ pHi) (hHi : pHi ≤ gHi) :
+    ((pLo ≤ v ∧ v ≤ pHi) → (gLo ≤ v ∧ v ≤ gHi)) ∧
+    corridorFriction gLo gHi v ≤ corridorFriction pLo pHi v := by
+  unfold corridorFriction
+  refine ⟨fun ⟨hp1, hp2⟩ => ⟨Nat.le_trans hLo hp1, Nat.le_trans hp2 hHi⟩, ?_⟩
+  split
+  · split
+    · omega
+    · split <;> omega
+  · split
+    · split
+      · omega
+      · split <;> omega
+    · omega
+
 end Design.DesignTheory

@@ -8,7 +8,9 @@ build/
 __pycache__/
 .DS_Store
 include/design_flow_*.h
+include/design_flow_style_contract.h
 include/design_schema_hash.h
 proofs/design_*_schema.smt2
 proofs/design_contract.smt2
+proofs/design_style_contract.smt2
 proofs/design_mirror_step_*.smt2

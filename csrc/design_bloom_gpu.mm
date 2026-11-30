@@ -24,6 +24,8 @@ struct DesignObsCell64 {
 struct DesignStatsOut {
     float tile_energy[64];
     float tile_lum[64];
+    float tile_sym_err[64];
+    float tile_sat[64];
     float quadrant_mass[4];
     uint32_t palette_hist[12];
     float sym_diff_sum;
@@ -51,6 +53,12 @@ struct DesignBloomMetrics {
     double mean_lum;
     double gpu_ms;
     uint32_t max_tg;
+    float tile_energy[64];
+    float tile_sym_err[64];
+    float tile_lum[64];
+    float tile_sat[64];
+    uint32_t palette_hist[12];
+    float quadrant_mass[4];
 };
 
 static bool run_gpu_frame(id<MTLDevice> dev,
@@ -178,6 +186,18 @@ static bool run_gpu_frame(id<MTLDevice> dev,
         out->gpu_ms = gpu_ms;
         out->max_tg = static_cast<uint32_t>(std::min([psoPrep maxTotalThreadsPerThreadgroup],
                                                      [psoRed maxTotalThreadsPerThreadgroup]));
+        for (int i = 0; i < 64; ++i) {
+            out->tile_energy[i] = st->tile_energy[i];
+            out->tile_sym_err[i] = st->tile_sym_err[i];
+            out->tile_lum[i] = st->tile_lum[i];
+            out->tile_sat[i] = st->tile_sat[i];
+        }
+        for (int b = 0; b < 12; ++b) {
+            out->palette_hist[b] = st->palette_hist[b];
+        }
+        for (int q = 0; q < 4; ++q) {
+            out->quadrant_mass[q] = st->quadrant_mass[q];
+        }
         (void)dev;
     }
     return true;
@@ -192,7 +212,27 @@ static bool load_rgba8(const char *path, std::vector<uint8_t> &buf) {
     return n == buf.size();
 }
 
-static void print_metrics_json(FILE *fp, const char *name, const DesignBloomMetrics &m, bool comma) {
+static void print_float_array(FILE *fp, const char *key, const float *vals, size_t count, bool comma) {
+    fprintf(fp, "      \"%s\": [", key);
+    for (size_t i = 0; i < count; ++i) {
+        fprintf(fp, "%s%.6f", (i > 0) ? ", " : "", static_cast<double>(vals[i]));
+    }
+    fprintf(fp, "]%s\n", comma ? "," : "");
+}
+
+static void print_uint_array(FILE *fp, const char *key, const uint32_t *vals, size_t count, bool comma) {
+    fprintf(fp, "      \"%s\": [", key);
+    for (size_t i = 0; i < count; ++i) {
+        fprintf(fp, "%s%u", (i > 0) ? ", " : "", vals[i]);
+    }
+    fprintf(fp, "]%s\n", comma ? "," : "");
+}
+
+static void print_metrics_json(FILE *fp,
+                               const char *name,
+                               const DesignBloomMetrics &m,
+                               bool emit_maps,
+                               bool comma) {
     fprintf(fp,
             "    {\n"
             "      \"id\": \"%s\",\n"
@@ -208,21 +248,31 @@ static void print_metrics_json(FILE *fp, const char *name, const DesignBloomMetr
             "      \"mean_sat\": %.6f,\n"
             "      \"mean_lum\": %.6f,\n"
             "      \"gpu_ms\": %.6f,\n"
-            "      \"max_tg\": %u\n"
-            "    }%s\n",
+            "      \"max_tg\": %u%s\n",
             name, m.bilateral_sym, m.ortho_align, m.grad_coherence, m.prop_balance,
             m.neg_space_ratio, m.edge_gini, m.focus_ratio, m.palette_entropy,
-            m.tonal_span, m.mean_sat, m.mean_lum, m.gpu_ms, m.max_tg, comma ? "," : "");
+            m.tonal_span, m.mean_sat, m.mean_lum, m.gpu_ms, m.max_tg,
+            emit_maps ? "," : "");
+    if (emit_maps) {
+        print_float_array(fp, "tile_energy", m.tile_energy, 64, true);
+        print_float_array(fp, "tile_sym_err", m.tile_sym_err, 64, true);
+        print_float_array(fp, "tile_lum", m.tile_lum, 64, true);
+        print_float_array(fp, "tile_sat", m.tile_sat, 64, true);
+        print_uint_array(fp, "palette_hist", m.palette_hist, 12, true);
+        print_float_array(fp, "quadrant_mass", m.quadrant_mass, 4, false);
+    }
+    fprintf(fp, "    }%s\n", comma ? "," : "");
 }
 
 int main(int argc, char **argv) {
     if (argc < 2) {
-        fprintf(stderr, "Usage: design_metal_vision --shader <path.metal> <--selftest | <in.rgba8> --out-json <out> | --batch <manifest> --out-json <out>>\n");
+        fprintf(stderr, "Usage: design_metal_vision --shader <path.metal> <--selftest | [--single] <in.rgba8> --out-json <out> | --batch <manifest> --out-json <out>> [--maps]\n");
         return 1;
     }
 
     const char *shader_path = "shaders/design_bloom.metal";
     bool selftest = false;
+    bool emit_maps = false;
     const char *single_in = nullptr;
     const char *batch_in = nullptr;
     const char *out_json = nullptr;
@@ -230,8 +280,12 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--selftest") == 0) {
             selftest = true;
+        } else if (strcmp(argv[i], "--maps") == 0) {
+            emit_maps = true;
         } else if (strcmp(argv[i], "--shader") == 0 && i + 1 < argc) {
             shader_path = argv[++i];
+        } else if (strcmp(argv[i], "--single") == 0 && i + 1 < argc) {
+            single_in = argv[++i];
         } else if (strcmp(argv[i], "--batch") == 0 && i + 1 < argc) {
             batch_in = argv[++i];
         } else if ((strcmp(argv[i], "--json") == 0 || strcmp(argv[i], "--out-json") == 0) && i + 1 < argc) {
@@ -382,7 +436,7 @@ int main(int argc, char **argv) {
                 return 1;
             }
             total_gpu_ms += m.gpu_ms;
-            print_metrics_json(outf, items[idx].first.c_str(), m, idx + 1 < items.size());
+            print_metrics_json(outf, items[idx].first.c_str(), m, emit_maps, idx + 1 < items.size());
         }
         fprintf(outf, "  ],\n  \"total_gpu_ms\": %.6f\n}\n", total_gpu_ms);
         if (out_json) fclose(outf);
@@ -406,7 +460,7 @@ int main(int argc, char **argv) {
             return 1;
         }
         fprintf(outf, "{\n  \"device\": \"%s\",\n  \"results\": [\n", [[dev name] UTF8String]);
-        print_metrics_json(outf, single_in, m, false);
+        print_metrics_json(outf, single_in, m, emit_maps, false);
         fprintf(outf, "  ]\n}\n");
         if (out_json) fclose(outf);
         return 0;

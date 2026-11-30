@@ -15,6 +15,8 @@ struct DesignObsCell64 {
 struct DesignStatsOut {
     float tile_energy[64];
     float tile_lum[64];
+    float tile_sym_err[64];
+    float tile_sat[64];
     float quadrant_mass[4];
     uint  palette_hist[12];
     float sym_diff_sum;
@@ -144,19 +146,26 @@ kernel void k_design_reduce_tiles(device const DesignObsCell64 *cells [[buffer(0
         uint ty = gid >> 3u;
         float e_sum = 0.0f;
         float l_sum = 0.0f;
+        float sym_err_sum = 0.0f;
+        float sat_tile_sum = 0.0f;
         for (uint ly = 0u; ly < 8u; ++ly) {
             uint y = ty * 8u + ly;
             for (uint lx = 0u; lx < 8u; ++lx) {
                 uint x = tx * 8u + lx;
                 DesignObsCell64 c = cells[y * 64u + x];
+                DesignObsCell64 cm = cells[y * 64u + (63u - x)];
                 e_sum += c.edge_mag;
                 l_sum += c.lum;
+                sym_err_sum += abs(c.lum - cm.lum) + abs(c.edge_mag - cm.edge_mag);
+                sat_tile_sum += c.sat;
             }
         }
         float e_avg = e_sum * (1.0f / 64.0f);
         tg_tile_e[gid] = e_avg;
         out->tile_energy[gid] = e_avg;
         out->tile_lum[gid] = l_sum * (1.0f / 64.0f);
+        out->tile_sym_err[gid] = sym_err_sum * (1.0f / 64.0f);
+        out->tile_sat[gid] = sat_tile_sum * (1.0f / 64.0f);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 

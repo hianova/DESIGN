@@ -3,14 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DESIGN — INFO (Algorithmic MDL) vs BLOOM (Metal 3 Tectonic-Spatial) Explorer</title>
+  <title>DESIGN v2.0 — 100% Offline Local Design Studio (INFO × BLOOM Metal 3)</title>
   <style>
     :root {
       --bg: #0b0f16;
       --panel: #131923;
+      --panel-alt: #0f1520;
       --border: #263244;
       --text: #e6edf3;
       --muted: #8b949e;
+      --accent: #58a6ff;
+      --good: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
       --arch: #f2b705;
       --fashion: #e06cff;
       --spatial: #58a6ff;
@@ -21,19 +26,70 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 20px 24px 44px;
+      padding: 18px 24px 48px;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       line-height: 1.5;
     }
-    h1 { margin: 0 0 6px; font-size: 1.48rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.44rem; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); font-size: 0.88rem; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .status-pill.live { border-color: rgba(63, 185, 80, 0.45); color: #7ee787; background: rgba(63, 185, 80, 0.09); }
+    .status-pill.offline { border-color: rgba(210, 153, 34, 0.45); color: #e3b341; background: rgba(210, 153, 34, 0.09); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 15px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #3d4f6b; }
+    .tab-btn.active {
+      background: #1b283a;
+      color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.25);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
     .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .card {
       background: var(--panel);
@@ -41,22 +97,30 @@
       border-radius: 10px;
       padding: 13px 15px;
     }
-    .card .k { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .card .v { font-size: 1.38rem; font-weight: 700; margin-top: 4px; }
-    .card .m { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    .card .k { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card .v { font-size: 1.36rem; font-weight: 700; margin-top: 4px; }
+    .card .m { color: var(--muted); font-size: 0.79rem; margin-top: 4px; }
+
     .grid {
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 16px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
-    @media (max-width: 980px) { .grid, .grid-2 { grid-template-columns: 1fr; } }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 980px) { .grid, .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -64,23 +128,77 @@
       padding: 16px;
       margin-bottom: 16px;
     }
-    .panel h2 { margin: 0 0 10px; font-size: 1.03rem; }
+    .panel h2 { margin: 0 0 10px; font-size: 1.02rem; }
+    .panel h3 { margin: 12px 0 8px; font-size: 0.9rem; color: var(--muted); }
+
     .controls {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       font-size: 0.84rem;
     }
-    select {
+    select, button.btn, input[type="range"] {
       background: #0d1219;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 4px 8px;
+      padding: 6px 10px;
+      font-size: 0.83rem;
     }
-    canvas {
+    button.btn {
+      cursor: pointer;
+      font-weight: 600;
+      background: #1a2433;
+    }
+    button.btn:hover { border-color: var(--accent); }
+    button.btn.primary {
+      background: #1f6feb;
+      border-color: #388bfd;
+      color: #fff;
+    }
+    button.btn.primary:hover { background: #2c7bf0; }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .dropzone {
+      border: 2px dashed #304057;
+      border-radius: 10px;
+      background: var(--panel-alt);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+      margin-bottom: 12px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.06);
+    }
+    .dropzone .dz-title { font-weight: 600; font-size: 0.9rem; }
+    .dropzone .dz-sub { color: var(--muted); font-size: 0.78rem; margin-top: 3px; }
+    .dropzone input[type="file"] { display: none; }
+
+    .canvas-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #090d12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 260px;
+    }
+    canvas.square-cv {
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      cursor: crosshair;
+      background: #090d12;
+    }
+    canvas.scatter-cv {
       width: 100%;
       height: 410px;
       background: #090d12;
@@ -89,103 +207,429 @@
       cursor: crosshair;
       display: block;
     }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #0d1219;
+    }
+    .pill.pass { border-color: rgba(63, 185, 80, 0.5); color: #7ee787; background: rgba(63, 185, 80, 0.12); }
+    .pill.warn { border-color: rgba(210, 153, 34, 0.5); color: #e3b341; background: rgba(210, 153, 34, 0.12); }
+    .pill.fail { border-color: rgba(248, 81, 73, 0.5); color: #ff7b72; background: rgba(248, 81, 73, 0.12); }
+
+    .verdict-banner {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .verdict-banner.good { border-color: rgba(63, 185, 80, 0.55); background: rgba(63, 185, 80, 0.1); }
+    .verdict-banner.warn { border-color: rgba(210, 153, 34, 0.55); background: rgba(210, 153, 34, 0.1); }
+    .verdict-banner.bad { border-color: rgba(248, 81, 73, 0.55); background: rgba(248, 81, 73, 0.1); }
+    .verdict-title { font-size: 1.08rem; font-weight: 700; }
+
+    .palette-bar {
+      display: flex;
+      height: 20px;
+      width: 100%;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      background: #090d12;
+    }
+    .palette-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 6px 10px;
+      font-size: 0.77rem;
+    }
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 6px;
+      background: #0d1219;
+      border: 1px solid #1e2736;
+      border-radius: 5px;
+    }
+    .swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
+
+    .recipe-item {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: #0d1219;
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+    }
+    .recipe-item.high { border-left-color: var(--bad); }
+    .recipe-item.medium { border-left-color: var(--warn); }
+    .recipe-item.low { border-left-color: var(--good); }
+
+    .delta-bar-row {
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+    }
+    .delta-bar-head {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+    .delta-track {
+      position: relative;
+      height: 10px;
+      background: #0c1118;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .delta-mid {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: #48566b;
+    }
+    .delta-fill {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      border-radius: 3px;
+    }
+
     .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; margin-top: 8px; color: var(--muted); }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-weight: 600; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .badge-info { background: #1f334a; color: #79c0ff; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; }
     .badge-bloom { background: #2d2415; color: #f2b705; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; }
-    .insp-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #222b38; font-size: 0.82rem; }
-    .bar-bg { background: #0c1118; border-radius: 4px; height: 8px; width: 100%; overflow: hidden; margin-top: 4px; }
-    .bar-fg { height: 100%; border-radius: 4px; }
+    .insp-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #222b38; font-size: 0.81rem; }
+    .tile-tip { font-size: 0.78rem; color: var(--muted); margin-top: 8px; min-height: 1.3em; }
+    .err-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 81, 73, 0.5);
+      background: rgba(248, 81, 73, 0.1);
+      color: #ff948d;
+      font-size: 0.83rem;
+      margin-bottom: 12px;
+    }
     a { color: #58a6ff; text-decoration: none; }
     a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <h1>DESIGN — 四大設計支柱 × 日常對照 × 零樣本工藝：<code>INFO</code> 與 <code>BLOOM</code> 雙引擎互動儀表板</h1>
-  <div class="sub" id="subtitle">Loading ../build/design_study_results.json ...</div>
+  <div class="topbar">
+    <div>
+      <h1>DESIGN v2.0 — 100% Offline Local Design Studio</h1>
+      <div class="sub">Algorithmic MDL (<code>INFO</code>) × Apple Metal 3 Tectonic-Spatial Vision (<code>BLOOM</code>) · Pillar-Aware Critique, 8×8 Friction Heatmaps, A/B Diff &amp; Material Compat</div>
+    </div>
+    <div id="apiStatus" class="status-pill">Checking Studio Backend...</div>
+  </div>
 
-  <div class="cards" id="cards"></div>
+  <div id="globalErr" class="err-box"></div>
 
-  <div class="grid">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="critique">1. Live Critique &amp; Friction Map</button>
+    <button class="tab-btn" data-tab="diff">2. A/B Revision Diff</button>
+    <button class="tab-btn" data-tab="compat">3. Material &amp; Context Compat</button>
+    <button class="tab-btn" data-tab="explorer">4. v1.0 Empirical Explorer (96 Items)</button>
+  </div>
+
+  <!-- TAB 1: LIVE CRITIQUE & FRICTION MAP -->
+  <section id="tab-critique" class="tab-pane active">
+    <div class="grid">
+      <div class="panel">
+        <h2>Live Image Critique &amp; 8×8 Visual Friction Heatmap</h2>
+        <div class="controls">
+          <label>Pillar:
+            <select id="cPillar">
+              <option value="auto">auto (Auto-Detect)</option>
+              <option value="architecture">architecture</option>
+              <option value="fashion">fashion</option>
+              <option value="spatial">spatial</option>
+              <option value="landscape">landscape</option>
+              <option value="craft">craft</option>
+            </select>
+          </label>
+          <label>Style Corridor:
+            <select id="cStyle">
+              <option value="">(None — Pillar Only)</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="cShowOverlay" checked /> 8×8 Heatmap Overlay</label>
+          <label>Opacity <input type="range" id="cOpacity" min="0" max="0.9" step="0.05" value="0.52" style="width:80px;padding:0;" /></label>
+          <button class="btn primary" id="cRunBtn" disabled>Re-Critique</button>
+          <button class="btn" id="cLintBtn" disabled>Run Style Lint</button>
+        </div>
+
+        <div class="dropzone" id="cDrop">
+          <div class="dz-title">拖放或點擊上傳設計影像 (JPG / PNG / WebP / RGB24 / RGBA8)</div>
+          <div class="dz-sub" id="cFileLabel">尚未載入影像 — 100% 本地運算，不會上傳至任何外部網路</div>
+          <input type="file" id="cFileInput" accept="image/*,.rgb24,.rgba8" />
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="cCanvas" class="square-cv" width="512" height="512"></canvas>
+        </div>
+        <div class="tile-tip mono" id="cTileTip">上傳影像後，將滑鼠移至 8×8 熱圖格位上可檢視局部能量與對稱誤差。</div>
+      </div>
+
+      <div class="panel">
+        <h2>Critique Telemetry, Palette &amp; Revision Recipes</h2>
+        <div class="pill-row" id="cPills">
+          <span class="pill">等待影像分析...</span>
+        </div>
+
+        <div id="cLintBox" style="margin-bottom:12px;"></div>
+
+        <h3>12-Bin Color Palette Breakdown</h3>
+        <div class="palette-bar" id="cPaletteBar"></div>
+        <div class="palette-list" id="cPaletteList"></div>
+
+        <h3>Top Offending Friction Zones &amp; Actionable Recipes</h3>
+        <div id="cZones" class="mono" style="font-size:0.79rem; color:var(--muted); margin-bottom:8px;"></div>
+        <div id="cRecipes"></div>
+
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer; color:var(--accent); font-size:0.84rem; font-weight:600;">檢視完整 22 維 INFO + BLOOM 指標</summary>
+          <div id="cMetricsTable" class="mono" style="margin-top:8px;"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: A/B REVISION DIFF -->
+  <section id="tab-diff" class="tab-pane">
     <div class="panel">
-      <h2>雙引擎特徵空間散佈圖（點擊任一樣本檢視來源與完整數值）</h2>
+      <h2>A/B Revision Diff (Before vs After Structural Comparison)</h2>
       <div class="controls">
-        <label>X 軸：<select id="xSel"></select></label>
-        <label>Y 軸：<select id="ySel"></select></label>
-        <label>篩選群組：
-          <select id="filterSel">
-            <option value="all">全部 96 件（40 設計 + 40 對照 + 16 零樣本工藝）</option>
-            <option value="design_ctrl">主研究 80 件（40 設計 vs 40 對照）</option>
-            <option value="architecture">僅建築 (10) + 對照 (40)</option>
-            <option value="fashion">僅時裝 (10) + 對照 (40)</option>
-            <option value="spatial">僅室內空間 (10) + 對照 (40)</option>
-            <option value="landscape">僅景觀園林 (10) + 對照 (40)</option>
-            <option value="zeroshot_craft">僅零樣本工藝 (16) + 對照 (40)</option>
+        <label>Pillar:
+          <select id="dPillar">
+            <option value="auto">auto (Detect from Before)</option>
+            <option value="architecture">architecture</option>
+            <option value="fashion">fashion</option>
+            <option value="spatial">spatial</option>
+            <option value="landscape">landscape</option>
+            <option value="craft">craft</option>
           </select>
         </label>
+        <label>Style Corridor:
+          <select id="dStyle">
+            <option value="">(None — Pillar Only)</option>
+          </select>
+        </label>
+        <button class="btn primary" id="dRunBtn" disabled>Run A/B Diff</button>
       </div>
-      <canvas id="scatter" width="780" height="410"></canvas>
-      <div class="legend">
-        <span><span class="dot" style="background:var(--arch)"></span>建築 Architecture (10)</span>
-        <span><span class="dot" style="background:var(--fashion)"></span>時裝 Fashion (10)</span>
-        <span><span class="dot" style="background:var(--spatial)"></span>室內空間 Spatial (10)</span>
-        <span><span class="dot" style="background:var(--landscape)"></span>景觀 Landscape (10)</span>
-        <span><span class="dot" style="background:var(--control)"></span>日常對照 Control (40)</span>
-        <span><span class="dot" style="background:var(--craft)"></span>零樣本工藝 Craft (16, 菱形)</span>
+
+      <div class="grid-2">
+        <div>
+          <div class="dropzone" id="dBeforeDrop">
+            <div class="dz-title">Before (修改前草稿 / 原圖)</div>
+            <div class="dz-sub" id="dBeforeLabel">拖放或點擊上傳 Before 影像</div>
+            <input type="file" id="dBeforeInput" accept="image/*,.rgb24,.rgba8" />
+          </div>
+          <div class="canvas-wrap"><canvas id="dBeforeCanvas" class="square-cv" width="384" height="384"></canvas></div>
+        </div>
+        <div>
+          <div class="dropzone" id="dAfterDrop">
+            <div class="dz-title">After (降摩擦編修版)</div>
+            <div class="dz-sub" id="dAfterLabel">拖放或點擊上傳 After 影像</div>
+            <input type="file" id="dAfterInput" accept="image/*,.rgb24,.rgba8" />
+          </div>
+          <div class="canvas-wrap"><canvas id="dAfterCanvas" class="square-cv" width="384" height="384"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dVerdictBanner" class="verdict-banner">
+      <div>
+        <div class="verdict-title">等待 Before 與 After 影像...</div>
+        <div class="sub">同時上傳兩張影像後將自動計算 ΔScore、ΔFriction 與 8×8 區塊改善矩陣。</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>8×8 Delta Friction Heatmap (Green = Improved, Red = Regressed)</h2>
+        <div class="canvas-wrap"><canvas id="dDeltaCanvas" class="square-cv" width="480" height="480"></canvas></div>
+        <div class="tile-tip mono" id="dTileTip">綠色格位代表摩擦顯著下降 (Δ ≤ -0.015)，紅色代表摩擦上升 (Δ ≥ +0.015)。</div>
+      </div>
+      <div class="panel">
+        <h2>Core Revision Deltas</h2>
+        <div id="dDeltaBars"></div>
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer; color:var(--accent); font-size:0.84rem; font-weight:600;">展開全部 22 項指標前後對照</summary>
+          <div id="dAllDeltas" class="mono" style="margin-top:8px;"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MATERIAL & CONTEXT COMPAT -->
+  <section id="tab-compat" class="tab-pane">
+    <div class="panel">
+      <h2>Material &amp; Context Compatibility (NCD × Palette Entropy × Texture Frequency)</h2>
+      <div class="controls">
+        <button class="btn primary" id="mRunBtn" disabled>Evaluate Compatibility</button>
+        <span class="sub">將「環境/底層穿搭/空間 (Context)」與「候選物件/布料/家具 (Candidate)」並排比較，偵測材質撞紋或視覺調和度。</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="dropzone" id="mCtxDrop">
+            <div class="dz-title">Context Image (目標空間 / 主體服裝)</div>
+            <div class="dz-sub" id="mCtxLabel">拖放或點擊上傳 Context 影像</div>
+            <input type="file" id="mCtxInput" accept="image/*,.rgb24,.rgba8" />
+          </div>
+          <div class="canvas-wrap"><canvas id="mCtxCanvas" class="square-cv" width="384" height="384"></canvas></div>
+        </div>
+        <div>
+          <div class="dropzone" id="mCandDrop">
+            <div class="dz-title">Candidate Material / Object (候選器物 / 織品)</div>
+            <div class="dz-sub" id="mCandLabel">拖放或點擊上傳 Candidate 影像</div>
+            <input type="file" id="mCandInput" accept="image/*,.rgb24,.rgba8" />
+          </div>
+          <div class="canvas-wrap"><canvas id="mCandCanvas" class="square-cv" width="384" height="384"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="mVerdictBanner" class="verdict-banner">
+      <div>
+        <div class="verdict-title">等待 Context 與 Candidate 影像...</div>
+        <div class="sub">上傳兩張影像後將以 INFO NCD 與 BLOOM 調色盤熵進行相容性評估。</div>
+      </div>
+    </div>
+
+    <div class="cards" id="mCards"></div>
+    <div class="panel" id="mNotesPanel" style="display:none;">
+      <h2>Compatibility Diagnostics</h2>
+      <div id="mNotes"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: v1.0 EMPIRICAL EXPLORER -->
+  <section id="tab-explorer" class="tab-pane">
+    <div class="sub" id="subtitle" style="margin-bottom:14px;">Loading build/design_study_results.json ...</div>
+    <div class="cards" id="cards"></div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>雙引擎特徵空間散佈圖（點擊任一樣本檢視來源與完整數值）</h2>
+        <div class="controls">
+          <label>X 軸：<select id="xSel"></select></label>
+          <label>Y 軸：<select id="ySel"></select></label>
+          <label>篩選群組：
+            <select id="filterSel">
+              <option value="all">全部 96 件（40 設計 + 40 對照 + 16 零樣本工藝）</option>
+              <option value="design_ctrl">主研究 80 件（40 設計 vs 40 對照）</option>
+              <option value="architecture">僅建築 (10) + 對照 (40)</option>
+              <option value="fashion">僅時裝 (10) + 對照 (40)</option>
+              <option value="spatial">僅室內空間 (10) + 對照 (40)</option>
+              <option value="landscape">僅景觀園林 (10) + 對照 (40)</option>
+              <option value="zeroshot_craft">僅零樣本工藝 (16) + 對照 (40)</option>
+            </select>
+          </label>
+        </div>
+        <canvas id="scatter" class="scatter-cv" width="780" height="410"></canvas>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--arch)"></span>建築 Architecture (10)</span>
+          <span><span class="dot" style="background:var(--fashion)"></span>時裝 Fashion (10)</span>
+          <span><span class="dot" style="background:var(--spatial)"></span>室內空間 Spatial (10)</span>
+          <span><span class="dot" style="background:var(--landscape)"></span>景觀 Landscape (10)</span>
+          <span><span class="dot" style="background:var(--control)"></span>日常對照 Control (40)</span>
+          <span><span class="dot" style="background:var(--craft)"></span>零樣本工藝 Craft (16, 菱形)</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>樣本檢視器 (Sample Inspector)</h2>
+        <div id="inspector" class="mono" style="font-size:0.82rem; color:var(--muted)">
+          點擊左側散佈圖上的任意樣本點，即可檢視作者／典藏出處、模型預測機率與 21 維 INFO / BLOOM 特徵。
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>四大設計支柱分離表現 (Per-Pillar LOOCV Accuracy)</h2>
+        <table id="pillarTable">
+          <thead>
+            <tr><th>支柱 (n=10)</th><th>INFO_all</th><th>BLOOM_all</th><th>FUSION_all</th><th>FUSION_top3</th><th>Mean p</th><th>最強特徵 (vs Control)</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>零樣本陶瓷與工業工藝遷移 (Zero-Shot Craft, n=16)</h2>
+        <table id="craftTable">
+          <thead>
+            <tr><th>模型</th><th>命中數</th><th>命中率</th><th>陶瓷 (8)</th><th>工業椅器 (8)</th><th>Craft vs Ctrl AUC</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
       </div>
     </div>
 
     <div class="panel">
-      <h2>樣本檢視器 (Sample Inspector)</h2>
-      <div id="inspector" class="mono" style="font-size:0.82rem; color:var(--muted)">
-        點擊左側散佈圖上的任意樣本點，即可檢視作者／典藏出處、模型預測機率與 21 維 INFO / BLOOM 特徵。
-      </div>
-    </div>
-  </div>
-
-  <div class="grid-2">
-    <div class="panel">
-      <h2>四大設計支柱分離表現 (Per-Pillar LOOCV Accuracy)</h2>
-      <table id="pillarTable">
+      <h2>全 21 維特徵統計分離力排行（Design n=40 vs Control n=40, 2,000-shuffle 置換檢定）</h2>
+      <table id="featTable">
         <thead>
-          <tr><th>支柱 (n=10)</th><th>INFO_all</th><th>BLOOM_all</th><th>FUSION_all</th><th>FUSION_top3</th><th>Mean p</th><th>最強特徵 (vs Control)</th></tr>
+          <tr>
+            <th>引擎</th><th>特徵</th><th>Design (n=40)</th><th>Control (n=40)</th>
+            <th>Cohen's d</th><th>ROC-AUC</th><th>p-value</th><th>方向</th>
+          </tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
-
-    <div class="panel">
-      <h2>零樣本陶瓷與工業工藝遷移 (Zero-Shot Craft, n=16)</h2>
-      <table id="craftTable">
-        <thead>
-          <tr><th>模型</th><th>命中數</th><th>命中率</th><th>陶瓷 (8)</th><th>工業椅器 (8)</th><th>Craft vs Ctrl AUC</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>全 21 維特徵統計分離力排行（Design n=40 vs Control n=40, 2,000-shuffle 置換檢定）</h2>
-    <table id="featTable">
-      <thead>
-        <tr>
-          <th>引擎</th><th>特徵</th><th>Design (n=40)</th><th>Control (n=40)</th>
-          <th>Cohen's d</th><th>ROC-AUC</th><th>p-value</th><th>方向</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </div>
+  </section>
 
 <script>
-let STUDY = null;
-let MANIFEST = {};
-let POINTS = [];
+const STATE = {
+  apiLive: false,
+  profiles: null,
+  study: null,
+  manifest: {},
+  scatterPoints: [],
+  critique: { b64: null, filename: '', img: null, result: null },
+  diff: {
+    beforeB64: null, beforeName: '', beforeImg: null,
+    afterB64: null, afterName: '', afterImg: null,
+    result: null,
+  },
+  compat: {
+    ctxB64: null, ctxName: '', ctxImg: null,
+    candB64: null, candName: '', candImg: null,
+    result: null,
+  },
+};
 
 const PILLAR_COLORS = {
   architecture: '#f2b705',
@@ -197,57 +641,674 @@ const PILLAR_COLORS = {
   industrial_craft: '#ffa657',
 };
 
-async function init() {
-  try {
-    const [rRes, mRes] = await Promise.all([
-      fetch('../build/design_study_results.json'),
-      fetch('../docs/CORPUS_MANIFEST.json')
-    ]);
-    STUDY = await rRes.json();
-    const mJson = await mRes.json();
-    for (const p of (mJson.items || [])) MANIFEST[p.id] = p;
+const DEFAULT_STYLES = {
+  'wabi-sabi': 'Wabi-Sabi (侘寂節制)',
+  'bauhaus': 'Bauhaus (包浩斯幾何建構)',
+  'classical-symmetry': 'Classical Symmetry (古典對稱秩序)',
+  'nordic-minimal': 'Nordic Minimal (北歐極簡留白)',
+  'maximalist-heritage': 'Maximalist Heritage (繁複典藏空間)',
+};
 
-    const sc = STUDY.sample_counts;
-    document.getElementById('subtitle').textContent =
-      `樣本：${sc.design} 精選設計（建築/時裝/空間/景觀各 10）+ ${sc.control} 日常對照 + ${sc.zeroshot_craft} 零樣本工藝（全部去 EXIF、256×256 Lanczos、作者去重） | ` +
-      `Metal GPU (${STUDY.metal_device}): ${Number(STUDY.metal_total_gpu_ms).toFixed(2)} ms / ${sc.design + sc.control + sc.zeroshot_craft} 張`;
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-    renderCards();
-    renderControls();
-    renderPillarTable();
-    renderCraftTable();
-    renderFeatTable();
-    drawScatter();
-  } catch (e) {
-    document.getElementById('subtitle').textContent =
-      '無法直接以 file:// 讀取 JSON；請在 DESIGN 根目錄執行 python3 -m http.server 8765 後開啟 http://localhost:8765/web/index.html';
+function showError(msg) {
+  const el = document.getElementById('globalErr');
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+    return;
+  }
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function setTabs() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${target}`));
+      if (target === 'explorer' && STATE.study) drawScatter();
+    });
+  });
+}
+
+async function fetchFirstJson(urls) {
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return { url, data: await res.json() };
+      lastErr = new Error(`${url} -> HTTP ${res.status}`);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Fetch failed');
+}
+
+function populateSelectors(profiles) {
+  const styles = (profiles && profiles.styles) ? profiles.styles : null;
+  const styleEntries = styles
+    ? Object.entries(styles).map(([k, v]) => [k, v.label || k])
+    : Object.entries(DEFAULT_STYLES);
+
+  for (const selId of ['cStyle', 'dStyle']) {
+    const sel = document.getElementById(selId);
+    sel.innerHTML = '<option value="">(None — Pillar Only)</option>';
+    for (const [k, label] of styleEntries) {
+      sel.add(new Option(`${k} — ${label}`, k));
+    }
+  }
+
+  if (profiles && profiles.pillars) {
+    for (const [selId, autoLabel] of [['cPillar', 'auto (Auto-Detect)'], ['dPillar', 'auto (Detect from Before)']]) {
+      const sel = document.getElementById(selId);
+      sel.innerHTML = '';
+      sel.add(new Option(autoLabel, 'auto'));
+      for (const [k, v] of Object.entries(profiles.pillars)) {
+        sel.add(new Option(`${k} — ${v.label || k}`, k));
+      }
+    }
   }
 }
 
+async function init() {
+  setTabs();
+  bindStudioEvents();
+
+  const statusEl = document.getElementById('apiStatus');
+  try {
+    const health = await fetch('/api/health');
+    if (health.ok) {
+      STATE.apiLive = true;
+      statusEl.textContent = 'Live Studio API Connected (Metal 3 + INFO)';
+      statusEl.className = 'status-pill live';
+    } else {
+      throw new Error('health non-200');
+    }
+  } catch (_) {
+    STATE.apiLive = false;
+    statusEl.textContent = 'Static Mode — Run "make studio" for live GPU Critique';
+    statusEl.className = 'status-pill offline';
+  }
+
+  try {
+    const profRes = await fetchFirstJson(['/api/profiles', '../tools/style_profiles.json', 'tools/style_profiles.json']);
+    STATE.profiles = profRes.data;
+    populateSelectors(STATE.profiles);
+  } catch (_) {
+    populateSelectors(null);
+  }
+
+  try {
+    const [studyRes, manRes] = await Promise.all([
+      fetchFirstJson(['/api/study', '../build/design_study_results.json', 'build/design_study_results.json']),
+      fetchFirstJson(['/docs/CORPUS_MANIFEST.json', '../docs/CORPUS_MANIFEST.json', 'docs/CORPUS_MANIFEST.json']).catch(() => ({ data: { items: [] } })),
+    ]);
+    STATE.study = studyRes.data;
+    for (const p of (manRes.data.items || [])) STATE.manifest[p.id] = p;
+    renderExplorer();
+  } catch (err) {
+    document.getElementById('subtitle').textContent =
+      '無法讀取 build/design_study_results.json；請在 DESIGN 根目錄執行 `make studio`（或 `python3 -m http.server 8765`）。';
+  }
+}
+
+function readUploadedFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(`無法讀取檔案 ${file.name}`));
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.rgb24') || lower.endsWith('.rgba8')) {
+        resolve({ b64: dataUrl, filename: file.name, img: null });
+        return;
+      }
+      const img = new Image();
+      img.onload = () => resolve({ b64: dataUrl, filename: file.name, img });
+      img.onerror = () => resolve({ b64: dataUrl, filename: file.name, img: null });
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function setupDropZone(dropId, inputId, onFile) {
+  const dz = document.getElementById(dropId);
+  const inp = document.getElementById(inputId);
+  dz.addEventListener('click', () => inp.click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      onFile(e.dataTransfer.files[0]);
+    }
+  });
+  inp.addEventListener('change', () => {
+    if (inp.files && inp.files[0]) onFile(inp.files[0]);
+  });
+}
+
+function drawCroppedSquare(ctx, img, size, fallbackLabel) {
+  ctx.clearRect(0, 0, size, size);
+  ctx.fillStyle = '#090d12';
+  ctx.fillRect(0, 0, size, size);
+  if (!img) {
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '13px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(fallbackLabel || 'Raw 256x256 buffer loaded', size / 2, size / 2);
+    ctx.textAlign = 'left';
+    return;
+  }
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  const scale = Math.max(size / iw, size / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  const dx = (size - dw) / 2;
+  const dy = (size - dh) / 2;
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+function frictionColor(f, alpha) {
+  const t = Math.max(0, Math.min(1, Number(f)));
+  let r, g, b;
+  if (t < 0.45) {
+    const k = t / 0.45;
+    r = Math.round(40 + k * 195);
+    g = Math.round(185 - k * 20);
+    b = Math.round(105 - k * 65);
+  } else {
+    const k = (t - 0.45) / 0.55;
+    r = Math.round(235 + k * 15);
+    g = Math.round(165 - k * 120);
+    b = Math.round(40 - k * 10);
+  }
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function drawCritiqueCanvas() {
+  const cv = document.getElementById('cCanvas');
+  const ctx = cv.getContext('2d');
+  const S = cv.width;
+  drawCroppedSquare(ctx, STATE.critique.img, S, STATE.critique.filename || 'Drop image above');
+
+  const res = STATE.critique.result;
+  const show = document.getElementById('cShowOverlay').checked;
+  const opacity = Number(document.getElementById('cOpacity').value);
+  if (!res || !res.friction_grid || !show) return;
+
+  const cell = S / 8;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const f = Number(res.friction_grid[r][c]);
+      ctx.fillStyle = frictionColor(f, opacity * (0.28 + 0.72 * f));
+      ctx.fillRect(c * cell, r * cell, cell, cell);
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(c * cell, r * cell, cell, cell);
+      if (f >= 0.58) {
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(f.toFixed(2), c * cell + 6, r * cell + 16);
+      }
+    }
+  }
+}
+
+async function postApi(url, payload) {
+  if (!STATE.apiLive) {
+    throw new Error('目前為靜態檔案模式，請在 DESIGN 根目錄執行 `make studio` 並開啟 http://localhost:8767/ 以啟用本地 GPU/INFO 即時分析。');
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function runCritique() {
+  if (!STATE.critique.b64) return;
+  showError('');
+  const btn = document.getElementById('cRunBtn');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing...';
+  try {
+    const res = await postApi('/api/critique', {
+      image_b64: STATE.critique.b64,
+      filename: STATE.critique.filename,
+      pillar: document.getElementById('cPillar').value,
+      style: document.getElementById('cStyle').value || null,
+    });
+    STATE.critique.result = res;
+    renderCritiqueResult(res);
+    drawCritiqueCanvas();
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Re-Critique';
+    document.getElementById('cLintBtn').disabled = !document.getElementById('cStyle').value;
+  }
+}
+
+async function runLintOnly() {
+  const style = document.getElementById('cStyle').value;
+  if (!STATE.critique.b64 || !style) {
+    showError('請先選擇 Style Corridor 並上傳影像再執行 Style Lint。');
+    return;
+  }
+  showError('');
+  try {
+    const res = await postApi('/api/lint', {
+      image_b64: STATE.critique.b64,
+      filename: STATE.critique.filename,
+      style,
+    });
+    renderStyleLintBox(res);
+  } catch (err) {
+    showError(err.message);
+  }
+}
+
+function renderStyleLintBox(sl) {
+  const box = document.getElementById('cLintBox');
+  if (!sl) { box.innerHTML = ''; return; }
+  const cls = sl.passed ? 'pass' : 'fail';
+  const rows = (sl.checks || []).map(c => `
+    <tr>
+      <td class="mono">${esc(c.feature)}</td>
+      <td class="mono">${Number(c.value).toFixed(4)}</td>
+      <td class="mono">[${Number(c.min).toFixed(3)}, ${Number(c.max).toFixed(3)}]</td>
+      <td><span class="pill ${c.passed ? 'pass' : 'fail'}" style="padding:2px 7px;font-size:0.72rem;">${c.passed ? 'PASS' : 'FAIL'}</span></td>
+    </tr>
+  `).join('');
+  box.innerHTML = `
+    <div style="border:1px solid var(--border);border-radius:8px;padding:10px;background:#0d1219;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>Style Corridor: ${esc(sl.style)} (${esc(sl.label)})</strong>
+        <span class="pill ${cls}">${sl.passed ? 'PASS' : 'FAIL'} ${sl.passed_count}/${sl.total_count} (exit ${sl.exit_code})</span>
+      </div>
+      <table>
+        <thead><tr><th>Metric</th><th>Value</th><th>Allowed Corridor</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderCritiqueResult(res) {
+  const scoreCls = res.score >= 60 ? 'pass' : (res.score >= 45 ? 'warn' : 'fail');
+  const fitCls = res.corridor_fit >= 75 ? 'pass' : (res.corridor_fit >= 55 ? 'warn' : 'fail');
+  const fricCls = res.mean_friction <= 0.45 ? 'pass' : (res.mean_friction <= 0.60 ? 'warn' : 'fail');
+
+  const pills = [
+    `<span class="pill ${scoreCls}">Score: ${Number(res.score).toFixed(2)} / 100 (p=${Number(res.design_prob).toFixed(3)})</span>`,
+    `<span class="pill"><span class="dot" style="background:${PILLAR_COLORS[res.pillar] || '#58a6ff'};margin-right:2px;"></span>Pillar: ${esc(res.pillar_label || res.pillar)}</span>`,
+    `<span class="pill ${fitCls}">Corridor Fit: ${Number(res.corridor_fit).toFixed(1)}%</span>`,
+    `<span class="pill ${fricCls}">Mean Friction: ${Number(res.mean_friction).toFixed(4)} (Max ${Number(res.max_friction).toFixed(3)})</span>`,
+    `<span class="pill mono">${esc(res.gpu_device || 'Metal GPU')} · ${Number(res.gpu_ms).toFixed(2)} ms</span>`,
+  ];
+  if (res.style_lint) {
+    const sl = res.style_lint;
+    pills.push(`<span class="pill ${sl.passed ? 'pass' : 'fail'}">Lint [${esc(sl.style)}]: ${sl.passed ? 'PASS' : 'FAIL'} (${sl.passed_count}/${sl.total_count})</span>`);
+  }
+  document.getElementById('cPills').innerHTML = pills.join('');
+
+  renderStyleLintBox(res.style_lint);
+
+  // 12-bin Palette Bar
+  const pal = res.palette || [];
+  document.getElementById('cPaletteBar').innerHTML = pal
+    .filter(p => p.percent > 0)
+    .map(p => `<div title="${esc(p.name)}: ${p.percent}%" style="width:${p.percent}%;background:${p.hex};"></div>`)
+    .join('');
+
+  document.getElementById('cPaletteList').innerHTML = pal
+    .filter(p => p.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8)
+    .map(p => `
+      <div class="swatch-row">
+        <span style="display:flex;align-items:center;gap:6px;"><span class="swatch" style="background:${p.hex}"></span>${esc(p.name)}</span>
+        <span class="mono">${Number(p.percent).toFixed(1)}%</span>
+      </div>
+    `).join('');
+
+  const zones = (res.offending_zones || []).map(z =>
+    `• ${esc(z.zone)} (r=${z.row},c=${z.col}): friction=${Number(z.friction).toFixed(3)} [${esc(z.reason)}]`
+  ).join('<br/>');
+  document.getElementById('cZones').innerHTML = zones || 'No high-friction hotspots.';
+
+  document.getElementById('cRecipes').innerHTML = (res.recipes || []).map(r => `
+    <div class="recipe-item ${esc(r.priority)}">
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;">
+        <strong>[${esc(String(r.priority || '').toUpperCase())}] ${esc(r.label)}</strong>
+        <span class="mono" style="color:var(--muted);font-size:0.76rem;">${esc(r.source)} · Δ=${Number(r.delta) >= 0 ? '+' : ''}${Number(r.delta).toFixed(3)}</span>
+      </div>
+      <div>${esc(r.action)}</div>
+    </div>
+  `).join('');
+
+  const mEntries = Object.entries(res.metrics || {});
+  document.getElementById('cMetricsTable').innerHTML = mEntries.map(([k, v]) =>
+    `<div class="insp-row"><span>${esc(k)}</span><span>${Number(v).toFixed(5)}</span></div>`
+  ).join('');
+}
+
+async function runDiff() {
+  if (!STATE.diff.beforeB64 || !STATE.diff.afterB64) return;
+  showError('');
+  const btn = document.getElementById('dRunBtn');
+  btn.disabled = true;
+  btn.textContent = 'Comparing...';
+  try {
+    const res = await postApi('/api/diff', {
+      before_b64: STATE.diff.beforeB64,
+      before_filename: STATE.diff.beforeName,
+      after_b64: STATE.diff.afterB64,
+      after_filename: STATE.diff.afterName,
+      pillar: document.getElementById('dPillar').value,
+      style: document.getElementById('dStyle').value || null,
+    });
+    STATE.diff.result = res;
+    renderDiffResult(res);
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run A/B Diff';
+  }
+}
+
+function drawDeltaGrid(res) {
+  const cv = document.getElementById('dDeltaCanvas');
+  const ctx = cv.getContext('2d');
+  const S = cv.width;
+  ctx.clearRect(0, 0, S, S);
+  drawCroppedSquare(ctx, STATE.diff.afterImg, S, '');
+  ctx.fillStyle = 'rgba(11, 15, 22, 0.45)';
+  ctx.fillRect(0, 0, S, S);
+
+  const grid = res.delta_tile_grid || [];
+  const cell = S / 8;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const d = Number((grid[r] || [])[c] || 0);
+      let fill = 'rgba(139, 148, 158, 0.14)';
+      if (d <= -0.015) {
+        const a = Math.min(0.72, 0.22 + Math.abs(d) * 1.8);
+        fill = `rgba(63, 185, 80, ${a})`;
+      } else if (d >= 0.015) {
+        const a = Math.min(0.72, 0.22 + Math.abs(d) * 1.8);
+        fill = `rgba(248, 81, 73, ${a})`;
+      }
+      ctx.fillStyle = fill;
+      ctx.fillRect(c * cell, r * cell, cell, cell);
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.strokeRect(c * cell, r * cell, cell, cell);
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = '11px monospace';
+      ctx.fillText((d >= 0 ? '+' : '') + d.toFixed(2), c * cell + 7, r * cell + 24);
+    }
+  }
+}
+
+function renderDeltaBar(label, val, maxAbs, lowerIsBetter) {
+  const num = Number(val || 0);
+  const pct = Math.min(48, (Math.abs(num) / Math.max(1e-6, maxAbs)) * 48);
+  const improved = lowerIsBetter ? num < 0 : num > 0;
+  const color = Math.abs(num) < 1e-6 ? '#7d8590' : (improved ? '#3fb950' : '#f85149');
+  const left = num >= 0 ? 50 : (50 - pct);
+  return `
+    <div class="delta-bar-row">
+      <div class="delta-bar-head">
+        <span>${esc(label)}</span>
+        <span class="mono" style="color:${color};font-weight:700;">${num >= 0 ? '+' : ''}${num.toFixed(4)}</span>
+      </div>
+      <div class="delta-track">
+        <div class="delta-mid"></div>
+        <div class="delta-fill" style="left:${left}%;width:${pct}%;background:${color};"></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDiffResult(res) {
+  const cls = res.verdict === 'IMPROVED' ? 'good' : (res.verdict === 'REGRESSED' ? 'bad' : 'warn');
+  const banner = document.getElementById('dVerdictBanner');
+  banner.className = `verdict-banner ${cls}`;
+  banner.innerHTML = `
+    <div>
+      <div class="verdict-title">Verdict: ${esc(res.verdict)} (Pillar: ${esc(res.pillar)})</div>
+      <div class="sub mono">Score: ${Number(res.before_score).toFixed(2)} → ${Number(res.after_score).toFixed(2)} (${res.delta_score >= 0 ? '+' : ''}${Number(res.delta_score).toFixed(2)}) | Mean Friction: ${Number(res.before_friction).toFixed(4)} → ${Number(res.after_friction).toFixed(4)} (${res.delta_friction >= 0 ? '+' : ''}${Number(res.delta_friction).toFixed(4)})</div>
+    </div>
+    <div class="pill-row" style="margin:0;">
+      <span class="pill pass">Improved Tiles: ${res.improved_tiles}</span>
+      <span class="pill fail">Regressed Tiles: ${res.regressed_tiles}</span>
+      <span class="pill">Unchanged: ${res.unchanged_tiles}</span>
+    </div>
+  `;
+
+  drawDeltaGrid(res);
+
+  const d = res.deltas || {};
+  document.getElementById('dDeltaBars').innerHTML = [
+    renderDeltaBar('ΔScore (Design Score)', res.delta_score, 30.0, false),
+    renderDeltaBar('ΔFriction (Mean 8×8 Visual Friction)', res.delta_friction, 0.30, true),
+    renderDeltaBar('ΔNegSpace (bloom_neg_space_ratio)', d.bloom_neg_space_ratio, 0.40, false),
+    renderDeltaBar('ΔPaletteEntropy (bloom_palette_entropy)', d.bloom_palette_entropy, 1.0, true),
+    renderDeltaBar('ΔBPB128 (info_bpb_128)', d.info_bpb_128, 2.0, true),
+  ].join('');
+
+  document.getElementById('dAllDeltas').innerHTML = Object.entries(d).map(([k, v]) =>
+    `<div class="insp-row"><span>${esc(k)}</span><span>${Number(v) >= 0 ? '+' : ''}${Number(v).toFixed(5)}</span></div>`
+  ).join('');
+}
+
+async function runCompat() {
+  if (!STATE.compat.ctxB64 || !STATE.compat.candB64) return;
+  showError('');
+  const btn = document.getElementById('mRunBtn');
+  btn.disabled = true;
+  btn.textContent = 'Evaluating...';
+  try {
+    const res = await postApi('/api/compat', {
+      context_b64: STATE.compat.ctxB64,
+      context_filename: STATE.compat.ctxName,
+      candidate_b64: STATE.compat.candB64,
+      candidate_filename: STATE.compat.candName,
+    });
+    STATE.compat.result = res;
+    renderCompatResult(res);
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Evaluate Compatibility';
+  }
+}
+
+function renderCompatResult(res) {
+  const cls = res.verdict === 'HARMONIOUS' ? 'good' : (res.verdict === 'PATTERN_CLASH' ? 'bad' : 'warn');
+  const banner = document.getElementById('mVerdictBanner');
+  banner.className = `verdict-banner ${cls}`;
+  banner.innerHTML = `
+    <div>
+      <div class="verdict-title">Compatibility Verdict: ${esc(res.verdict)}</div>
+      <div class="sub mono">${esc(res.context)} + ${esc(res.candidate)} | Compat Score: ${Number(res.compat_score).toFixed(2)} / 100 | Clash Index: ${Number(res.clash_index).toFixed(4)}</div>
+    </div>
+    <span class="pill ${cls === 'good' ? 'pass' : (cls === 'bad' ? 'fail' : 'warn')}">${esc(res.verdict)}</span>
+  `;
+
+  document.getElementById('mCards').innerHTML = [
+    ['NCD (INFO 256×256)', Number(res.ncd).toFixed(5), 'Normalized Compression Distance'],
+    ['ΔPaletteEntropy', `${Number(res.delta_palette_entropy) >= 0 ? '+' : ''}${Number(res.delta_palette_entropy).toFixed(4)}`, `Context ${Number(res.context_palette_entropy).toFixed(3)} → Composite ${Number(res.composite_palette_entropy).toFixed(3)} (JSD ${Number(res.palette_js_divergence).toFixed(3)})`],
+    ['Tonal Contrast Sep', Number(res.tonal_contrast_sep).toFixed(4), `Texture Freq Mismatch: ${Number(res.texture_freq_mismatch).toFixed(4)} bpb | Edge Δ: ${Number(res.edge_density_mismatch).toFixed(4)}`],
+  ].map(([k, v, m]) => `
+    <div class="card">
+      <div class="k">${esc(k)}</div>
+      <div class="v mono">${esc(v)}</div>
+      <div class="m">${esc(m)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('mNotesPanel').style.display = 'block';
+  document.getElementById('mNotes').innerHTML = (res.notes || []).map(n => `<div class="recipe-item low">${esc(n)}</div>`).join('');
+}
+
+function bindStudioEvents() {
+  setupDropZone('cDrop', 'cFileInput', async (file) => {
+    const loaded = await readUploadedFile(file);
+    STATE.critique.b64 = loaded.b64;
+    STATE.critique.filename = loaded.filename;
+    STATE.critique.img = loaded.img;
+    document.getElementById('cFileLabel').textContent = `已載入：${loaded.filename}`;
+    document.getElementById('cRunBtn').disabled = false;
+    drawCritiqueCanvas();
+    if (STATE.apiLive) runCritique();
+  });
+
+  document.getElementById('cRunBtn').addEventListener('click', runCritique);
+  document.getElementById('cLintBtn').addEventListener('click', runLintOnly);
+  document.getElementById('cShowOverlay').addEventListener('change', drawCritiqueCanvas);
+  document.getElementById('cOpacity').addEventListener('input', drawCritiqueCanvas);
+  document.getElementById('cStyle').addEventListener('change', () => {
+    document.getElementById('cLintBtn').disabled = !(STATE.critique.b64 && document.getElementById('cStyle').value);
+    if (STATE.critique.b64 && STATE.apiLive) runCritique();
+  });
+  document.getElementById('cPillar').addEventListener('change', () => {
+    if (STATE.critique.b64 && STATE.apiLive) runCritique();
+  });
+
+  document.getElementById('cCanvas').addEventListener('mousemove', (ev) => {
+    const res = STATE.critique.result;
+    if (!res || !res.friction_grid) return;
+    const cv = ev.target;
+    const rect = cv.getBoundingClientRect();
+    const c = Math.min(7, Math.max(0, Math.floor(((ev.clientX - rect.left) / rect.width) * 8)));
+    const r = Math.min(7, Math.max(0, Math.floor(((ev.clientY - rect.top) / rect.height) * 8)));
+    const idx = r * 8 + c;
+    document.getElementById('cTileTip').textContent =
+      `Tile (r=${r}, c=${c}) | friction=${Number(res.friction_grid[r][c]).toFixed(4)} | energy=${Number(res.tile_energy[idx]).toFixed(4)} | sym_err=${Number(res.tile_sym_err[idx]).toFixed(4)} | lum=${Number(res.tile_lum[idx]).toFixed(3)} | sat=${Number(res.tile_sat[idx]).toFixed(3)}`;
+  });
+
+  setupDropZone('dBeforeDrop', 'dBeforeInput', async (file) => {
+    const loaded = await readUploadedFile(file);
+    STATE.diff.beforeB64 = loaded.b64;
+    STATE.diff.beforeName = loaded.filename;
+    STATE.diff.beforeImg = loaded.img;
+    document.getElementById('dBeforeLabel').textContent = `Before: ${loaded.filename}`;
+    const cv = document.getElementById('dBeforeCanvas');
+    drawCroppedSquare(cv.getContext('2d'), loaded.img, cv.width, loaded.filename);
+    const ready = !!(STATE.diff.beforeB64 && STATE.diff.afterB64);
+    document.getElementById('dRunBtn').disabled = !ready;
+    if (ready && STATE.apiLive) runDiff();
+  });
+
+  setupDropZone('dAfterDrop', 'dAfterInput', async (file) => {
+    const loaded = await readUploadedFile(file);
+    STATE.diff.afterB64 = loaded.b64;
+    STATE.diff.afterName = loaded.filename;
+    STATE.diff.afterImg = loaded.img;
+    document.getElementById('dAfterLabel').textContent = `After: ${loaded.filename}`;
+    const cv = document.getElementById('dAfterCanvas');
+    drawCroppedSquare(cv.getContext('2d'), loaded.img, cv.width, loaded.filename);
+    const ready = !!(STATE.diff.beforeB64 && STATE.diff.afterB64);
+    document.getElementById('dRunBtn').disabled = !ready;
+    if (ready && STATE.apiLive) runDiff();
+  });
+
+  document.getElementById('dRunBtn').addEventListener('click', runDiff);
+
+  setupDropZone('mCtxDrop', 'mCtxInput', async (file) => {
+    const loaded = await readUploadedFile(file);
+    STATE.compat.ctxB64 = loaded.b64;
+    STATE.compat.ctxName = loaded.filename;
+    STATE.compat.ctxImg = loaded.img;
+    document.getElementById('mCtxLabel').textContent = `Context: ${loaded.filename}`;
+    const cv = document.getElementById('mCtxCanvas');
+    drawCroppedSquare(cv.getContext('2d'), loaded.img, cv.width, loaded.filename);
+    const ready = !!(STATE.compat.ctxB64 && STATE.compat.candB64);
+    document.getElementById('mRunBtn').disabled = !ready;
+    if (ready && STATE.apiLive) runCompat();
+  });
+
+  setupDropZone('mCandDrop', 'mCandInput', async (file) => {
+    const loaded = await readUploadedFile(file);
+    STATE.compat.candB64 = loaded.b64;
+    STATE.compat.candName = loaded.filename;
+    STATE.compat.candImg = loaded.img;
+    document.getElementById('mCandLabel').textContent = `Candidate: ${loaded.filename}`;
+    const cv = document.getElementById('mCandCanvas');
+    drawCroppedSquare(cv.getContext('2d'), loaded.img, cv.width, loaded.filename);
+    const ready = !!(STATE.compat.ctxB64 && STATE.compat.candB64);
+    document.getElementById('mRunBtn').disabled = !ready;
+    if (ready && STATE.apiLive) runCompat();
+  });
+
+  document.getElementById('mRunBtn').addEventListener('click', runCompat);
+}
+
+// --------------------------- TAB 4: v1.0 EMPIRICAL EXPLORER ---------------------------
+
+function renderExplorer() {
+  const STUDY = STATE.study;
+  const sc = STUDY.sample_counts;
+  document.getElementById('subtitle').textContent =
+    `樣本：${sc.design} 精選設計（建築/時裝/空間/景觀各 10）+ ${sc.control} 日常對照 + ${sc.zeroshot_craft} 零樣本工藝（全部去 EXIF、256×256 Lanczos、作者去重） | ` +
+    `Metal GPU (${STUDY.metal_device}): ${Number(STUDY.metal_total_gpu_ms).toFixed(2)} ms / ${sc.design + sc.control + sc.zeroshot_craft} 張`;
+
+  renderCards();
+  renderControls();
+  renderPillarTable();
+  renderCraftTable();
+  renderFeatTable();
+  drawScatter();
+}
+
 function renderCards() {
+  const STUDY = STATE.study;
   const ab = STUDY.ablation;
   const zs = STUDY.zeroshot_craft.summary;
   const items = [
-    ['INFO-Only (All 11)', ab.INFO_all, `${(zs.INFO_all.craft_positive_rate*100).toFixed(1)}% Craft`],
-    ['INFO-Only (Top 3)', ab.INFO_top3, `${(zs.INFO_top3.craft_positive_rate*100).toFixed(1)}% Craft (AUC ${zs.INFO_top3.craft_vs_control_auc.toFixed(3)})`],
-    ['BLOOM Metal 3 (All 10)', ab.BLOOM_all, `${(zs.BLOOM_all.craft_positive_rate*100).toFixed(1)}% Craft`],
-    ['BLOOM Metal 3 (Top 3)', ab.BLOOM_top3, `${(zs.BLOOM_top3.craft_positive_rate*100).toFixed(1)}% Craft`],
-    ['INFO ⊕ BLOOM (Top 6)', ab.FUSION_top3, `${(zs.FUSION_top3.craft_positive_rate*100).toFixed(1)}% Craft (AUC ${zs.FUSION_top3.craft_vs_control_auc.toFixed(3)})`],
+    ['INFO-Only (All 11)', ab.INFO_all, `${(zs.INFO_all.craft_positive_rate * 100).toFixed(1)}% Craft`],
+    ['INFO-Only (Top 3)', ab.INFO_top3, `${(zs.INFO_top3.craft_positive_rate * 100).toFixed(1)}% Craft (AUC ${zs.INFO_top3.craft_vs_control_auc.toFixed(3)})`],
+    ['BLOOM Metal 3 (All 10)', ab.BLOOM_all, `${(zs.BLOOM_all.craft_positive_rate * 100).toFixed(1)}% Craft`],
+    ['BLOOM Metal 3 (Top 3)', ab.BLOOM_top3, `${(zs.BLOOM_top3.craft_positive_rate * 100).toFixed(1)}% Craft`],
+    ['INFO ⊕ BLOOM (Top 6)', ab.FUSION_top3, `${(zs.FUSION_top3.craft_positive_rate * 100).toFixed(1)}% Craft (AUC ${zs.FUSION_top3.craft_vs_control_auc.toFixed(3)})`],
   ];
   document.getElementById('cards').innerHTML = items.map(([name, m, zsNote]) => `
     <div class="card">
       <div class="k">${name}</div>
       <div class="v">${m.cv5_auc.toFixed(4)} <span style="font-size:0.85rem;color:var(--muted)">5-Fold AUC</span></div>
-      <div class="m">LOOCV: ${(m.loocv_acc*100).toFixed(1)}% (AUC ${m.loocv_auc.toFixed(4)}) | 5-Fold: ${(m.cv5_acc*100).toFixed(1)}%</div>
+      <div class="m">LOOCV: ${(m.loocv_acc * 100).toFixed(1)}% (AUC ${m.loocv_auc.toFixed(4)}) | 5-Fold: ${(m.cv5_acc * 100).toFixed(1)}%</div>
       <div class="m">Zero-Shot: ${zsNote}</div>
     </div>
   `).join('');
 }
 
 function renderControls() {
+  const STUDY = STATE.study;
   const feats = STUDY.feature_stats.map(s => s.feature);
   const xSel = document.getElementById('xSel');
   const ySel = document.getElementById('ySel');
+  xSel.innerHTML = '';
+  ySel.innerHTML = '';
   for (const f of feats) {
     xSel.add(new Option(f, f));
     ySel.add(new Option(f, f));
@@ -260,6 +1321,7 @@ function renderControls() {
 }
 
 function renderPillarTable() {
+  const STUDY = STATE.study;
   const tb = document.querySelector('#pillarTable tbody');
   const order = ['fashion', 'architecture', 'landscape', 'spatial'];
   tb.innerHTML = order.map(p => {
@@ -268,10 +1330,10 @@ function renderPillarTable() {
     return `
       <tr>
         <td><span class="dot" style="background:${PILLAR_COLORS[p]}"></span><b>${p}</b></td>
-        <td class="mono">${(prof.loocv_acc_info*100).toFixed(1)}%</td>
-        <td class="mono">${(prof.loocv_acc_bloom*100).toFixed(1)}%</td>
-        <td class="mono">${(prof.loocv_acc_fusion*100).toFixed(1)}%</td>
-        <td class="mono"><b>${(prof.loocv_acc_fusion_top3*100).toFixed(1)}%</b></td>
+        <td class="mono">${(prof.loocv_acc_info * 100).toFixed(1)}%</td>
+        <td class="mono">${(prof.loocv_acc_bloom * 100).toFixed(1)}%</td>
+        <td class="mono">${(prof.loocv_acc_fusion * 100).toFixed(1)}%</td>
+        <td class="mono"><b>${(prof.loocv_acc_fusion_top3 * 100).toFixed(1)}%</b></td>
         <td class="mono">${prof.mean_fusion_prob.toFixed(3)}</td>
         <td class="mono">${top1.feature} (d=${top1.cohen_d >= 0 ? '+' : ''}${top1.cohen_d.toFixed(2)}, p=${top1.perm_p.toFixed(4)})</td>
       </tr>
@@ -280,21 +1342,23 @@ function renderPillarTable() {
 }
 
 function renderCraftTable() {
+  const STUDY = STATE.study;
   const tb = document.querySelector('#craftTable tbody');
   const sum = STUDY.zeroshot_craft.summary;
   tb.innerHTML = Object.entries(sum).map(([k, v]) => `
     <tr>
       <td class="mono"><b>${k}</b></td>
       <td class="mono">${v.craft_hits}/${v.craft_total}</td>
-      <td class="mono"><b>${(v.craft_positive_rate*100).toFixed(1)}%</b></td>
-      <td class="mono">${(v.ceramic_positive_rate*100).toFixed(1)}%</td>
-      <td class="mono">${(v.industrial_positive_rate*100).toFixed(1)}%</td>
+      <td class="mono"><b>${(v.craft_positive_rate * 100).toFixed(1)}%</b></td>
+      <td class="mono">${(v.ceramic_positive_rate * 100).toFixed(1)}%</td>
+      <td class="mono">${(v.industrial_positive_rate * 100).toFixed(1)}%</td>
       <td class="mono">${v.craft_vs_control_auc.toFixed(4)}</td>
     </tr>
   `).join('');
 }
 
 function renderFeatTable() {
+  const STUDY = STATE.study;
   const tb = document.querySelector('#featTable tbody');
   tb.innerHTML = STUDY.feature_stats.map(s => `
     <tr>
@@ -311,6 +1375,8 @@ function renderFeatTable() {
 }
 
 function drawScatter() {
+  const STUDY = STATE.study;
+  if (!STUDY) return;
   const xf = document.getElementById('xSel').value;
   const yf = document.getElementById('ySel').value;
   const filt = document.getElementById('filterSel').value;
@@ -342,11 +1408,11 @@ function drawScatter() {
   ctx.fillText(ymax.toFixed(2), 6, 30);
   ctx.fillText(ymin.toFixed(2), 6, H - pad);
 
-  POINTS = [];
+  STATE.scatterPoints = [];
   for (const r of visible) {
     const px = pad + ((Number(r[xf]) - xmin) / (xmax - xmin)) * (W - pad - 32);
     const py = (H - pad) - ((Number(r[yf]) - ymin) / (ymax - ymin)) * (H - pad - 32);
-    POINTS.push({ px, py, rec: r });
+    STATE.scatterPoints.push({ px, py, rec: r });
     ctx.fillStyle = PILLAR_COLORS[r.pillar] || '#ffffff';
     ctx.beginPath();
     if (r.label === -1) {
@@ -369,19 +1435,19 @@ function drawScatter() {
 }
 
 document.getElementById('scatter').addEventListener('click', (ev) => {
-  if (!POINTS.length) return;
+  if (!STATE.scatterPoints.length) return;
   const cv = ev.target;
   const rect = cv.getBoundingClientRect();
   const mx = (ev.clientX - rect.left) * (cv.width / rect.width);
   const my = (ev.clientY - rect.top) * (cv.height / rect.height);
   let best = null, bestD = 1e9;
-  for (const p of POINTS) {
+  for (const p of STATE.scatterPoints) {
     const d = (p.px - mx) ** 2 + (p.py - my) ** 2;
     if (d < bestD) { bestD = d; best = p; }
   }
   if (best && bestD < 400) {
     const r = best.rec;
-    const m = MANIFEST[r.id] || {};
+    const m = STATE.manifest[r.id] || {};
     const prob = r.label === -1 ? r.zeroshot_fusion_top3_prob : r.loocv_fusion_prob;
     const probLabel = r.label === -1 ? 'Zero-Shot FUSION_top3' : 'LOOCV FUSION_all';
     const keys = [
@@ -393,13 +1459,13 @@ document.getElementById('scatter').addEventListener('click', (ev) => {
     ];
     document.getElementById('inspector').innerHTML = `
       <div style="color:var(--text); font-weight:700; margin-bottom:4px">
-        <span class="dot" style="background:${PILLAR_COLORS[r.pillar]}"></span>${r.id} (${r.pillar} / ${r.group})
+        <span class="dot" style="background:${PILLAR_COLORS[r.pillar]}"></span>${esc(r.id)} (${esc(r.pillar)} / ${esc(r.group)})
       </div>
-      <div style="margin-bottom:4px; color:var(--text)">${r.title}</div>
-      <div style="margin-bottom:4px">${probLabel}: <b>${Number(prob).toFixed(4)}</b> | Source: ${r.source}</div>
-      ${m.artist ? `<div style="margin-bottom:4px">Artist/ID: ${m.artist}</div>` : ''}
-      ${m.page_url ? `<div style="margin-bottom:8px"><a href="${m.page_url}" target="_blank">檢視來源出處 (${r.source})</a></div>` : ''}
-      ${keys.map(k => `<div class="insp-row"><span>${k}</span><span>${Number(r[k]).toFixed(4)}</span></div>`).join('')}
+      <div style="margin-bottom:4px; color:var(--text)">${esc(r.title)}</div>
+      <div style="margin-bottom:4px">${probLabel}: <b>${Number(prob).toFixed(4)}</b> | Source: ${esc(r.source)}</div>
+      ${m.artist ? `<div style="margin-bottom:4px">Artist/ID: ${esc(m.artist)}</div>` : ''}
+      ${m.page_url ? `<div style="margin-bottom:8px"><a href="${esc(m.page_url)}" target="_blank">檢視來源出處 (${esc(r.source)})</a></div>` : ''}
+      ${keys.map(k => `<div class="insp-row"><span>${esc(k)}</span><span>${Number(r[k]).toFixed(4)}</span></div>`).join('')}
     `;
   }
 });

@@ -117,3 +117,38 @@
 - **Pure-GPR Ring-0（[`csrc/design_ring0.c`](../csrc/design_ring0.c)）**：`509` LOC、零 libc 標頭、`0` undef / `0` FPU / SIMD / div / indirect-branch；Mirror-Hilbert `65536/65536` 雙射測試通過（`DESIGN_SELFTEST_PASS`）。
 - **Metal 3 GPU（[`shaders/design_bloom.metal`](../shaders/design_bloom.metal)）**：`max_tg = 1024`，`DESIGN_BLOOM_METAL_SELFTEST_PASS`（`arch_sym=0.9920 vs noise=0.8849`, `arch_gini=0.5219 vs noise=0.0750`），`GPU-SHADER-WARPDRF` 0 bank vetos。
 - **Lean 4.36.0 & Z3**：[`theory/lean/Design/DesignTheory.lean`](../theory/lean/Design/DesignTheory.lean)（`8` Pure-`Init` 定理、`0 sorry / 0 axiom`、`leanchecker` PASS）＋ [`proofs/design_invariants.smt2`](../proofs/design_invariants.smt2)（`Z3_ALL_PROOFS_PASS`）。
+
+---
+
+## 7. DESIGN v2.0 降摩擦實戰引擎與實證驗證
+
+針對第 4 節指出的「單一全域線性超平面難以兼顧高留白物體設計與高密度全視野空間」之限制，DESIGN v2.0 將雙引擎管線升級為**分支柱結構評分、8×8 空間摩擦熱圖、A/B 改版差分、材質相容偵測、風格契約 Linter 與 100% 離線本地 Studio**（完整驗證報告見 [`build/design_v2_eval.json`](../build/design_v2_eval.json)，`make v2-test` 總耗時 `16.41 s`，`all_passed = true`）。
+
+### 7.1 Metal 3 GPU 8×8 局部張量地圖與一致性驗證
+- [`shaders/design_bloom.metal`](../shaders/design_bloom.metal) 與 [`csrc/design_bloom_gpu.mm`](../csrc/design_bloom_gpu.mm) 在既有 14 項全域統計上擴充 `--single` 與 `--maps` 模式，對每張 `256×256` 影像同步輸出 `tile_energy`（64）、`tile_sym_err`（64）、`tile_lum`（64）、`tile_sat`（64）、`palette_hist`（12）與 `quadrant_mass`（4）。
+- 在 **Apple M1** 上對全語料 `96` 張影像執行 `--batch --maps` 總 GPU 耗時為 **`263.0308 ms`**（`263.03 ms`），與 v1.0 基準特徵數值最大誤差 `maps_parity_max_delta = 0.0`。
+
+### 7.2 分支柱校準模型 vs. v1.0 全域超平面（嚴格 In-Fold 交叉驗證，$n=80$ + 零樣本工藝 $n=16$）
+[`tools/style_profiles.json`](../tools/style_profiles.json) 為 `architecture`、`fashion`、`spatial`、`landscape`、`craft` 建立各自的風格走廊與混合分支柱分類器（`alpha_pillar = 0.6`、`alpha_rbf = 0.2`、`alpha_global = 0.2`）。在嚴格折內（in-fold）交叉驗證下：
+
+| 支柱 / 整體指標 | v1.0 `FUSION_all` (LOOCV) | v1.0 `FUSION_top3` (LOOCV) | v2.0 分支柱 LOOCV | v2.0 分支柱 5-Fold | 相較 v1.0 `FUSION_all` 變化 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`fashion`** ($n=10$) | `90.0%` | `100.0%` | **`100.0%`** | **`100.0%`** | **`+10.0 pp`** |
+| **`architecture`** ($n=10$) | `60.0%` | `50.0%` | **`70.0%`** | **`80.0%`** | **`+10.0 pp`** |
+| **`spatial`** ($n=10$) | `30.0%` | `50.0%` | **`70.0%`** | **`60.0%`** | **`+40.0 pp`** |
+| **`landscape`** ($n=10$) | `50.0%` | `30.0%` | **`70.0%`** | **`80.0%`** | **`+20.0 pp`** |
+| **四大支柱平均召回率** | `57.5%` | — | **`77.5%`** | **`80.0%`** | **`+20.0 pp` (LOOCV)** |
+| **整體 80 樣本準確率 / AUC** | `60.0%` (`0.6687`) | — | **`65.0%`** (`0.6519`) | `60.0%` (`0.6381`) | LOOCV Acc **`+5.0 pp`**（Ctrl Spec `52.5%`） |
+
+- **零樣本工藝遷移保留（$n=16$）**：未見過的館藏陶瓷與工業椅器在 v2.0 下維持 **`14 / 16`（`87.5%`, `AUC = 0.8156`）** 命中率，其中陶瓷花瓶 **`100.0%`**、工業椅器 **`75.0%`**。
+
+### 7.3 實戰降摩擦功能與端對端實測數據（[`tools/test_v2_suite.py`](../tools/test_v2_suite.py)）
+1. **A/B 改版差分（`diff`）**：將雜亂對照圖 `ctrl_01_before.png` 經局部裁切與降噪為 `ctrl_01_clean_after.png` 後，評分由 `37.94` 提升至 `52.62`（**`+14.68`**），平均 `8×8` 視覺摩擦由 `0.6342` 降至 `0.4995`（**`-0.1347`**），呈現 `33` 格改善、`24` 格退步，判定為 **`IMPROVED`**。
+2. **材質與語境相容性（`compat`）**：以 `fashion_01.rgba8`（`context_palette_entropy = 1.3636`）作為參考語境進行成對檢驗：
+   - 搭配 `craft_b_02.rgba8`（`candidate_palette_entropy = 0.9529`）：判定 **`HARMONIOUS`**（`compat_score = 72.64`, `clash_index = 0.4919`, `ncd = 0.99093`, `composite_palette_entropy = 1.5241`, `delta_palette_entropy = +0.1605`, `palette_js_divergence = 0.3659`, `tonal_contrast_sep = 0.0238`, `texture_freq_mismatch = 0.1953`, `edge_density_mismatch = 0.2419`）。
+   - 搭配 `ctrl_10.rgba8`（`candidate_palette_entropy = 1.929`）：判定 **`PATTERN_CLASH`**（`compat_score = 39.01`, `clash_index = 1.4484`, `ncd = 0.99579`, `composite_palette_entropy = 2.0077`, `delta_palette_entropy = +0.6440`, `palette_js_divergence = 0.3614`, `tonal_contrast_sep = 0.3233`, `texture_freq_mismatch = 3.0740`, `edge_density_mismatch = 0.3482`）。
+3. **批次排序與決定性風格 Linter（`rank` & `lint`）**：
+   - JPG 影像正規化評分 `fashion_01.jpg = 80.07`，批次排序第一名為 `fashion_01.jpg`（`80.07`），末位為 `ctrl_01.png`（`37.94`）。
+   - `lint --style nordic-minimal` 對 `fashion_01.rgba8` 回傳退出碼 **`0`**（`5/5` 全數通過）；對 `ctrl_01.rgba8` 回傳退出碼 **`2`**（`2/5` 通過，違規指標：`bloom_neg_space_ratio`、`bloom_palette_entropy`、`bloom_tonal_span`）。
+4. **100% 離線本地 Studio HTTP 往返驗證（`studio`）**：驗證全部 6 條端點（`GET /api/profiles`、`GET /api/study`、`POST /api/critique`、`POST /api/diff`、`POST /api/compat`、`POST /api/lint`）皆正常回應（`critique_pillar = fashion`, `critique_score = 78.47`, `diff_verdict = IMPROVED`, `compat_verdict = HARMONIOUS`, `lint_passed = true`）。
+5. **v2.0 擴充形式化驗證**：新增 [`spec/design_style_contract.fspec`](../spec/design_style_contract.fspec)（`design_style_corridor`）、[`theory/lean/Design/DesignTheory.lean`](../theory/lean/Design/DesignTheory.lean) 擴充至 **`12` 條 Pure-`Init` 定理**（含 `corridor_zero_friction_iff_inside`、`diff_improvement_strict_decrease`、`compat_palette_support_monotone`、`pillar_specialization_refines_global`），以及 [`proofs/design_invariants.smt2`](../proofs/design_invariants.smt2) 擴充至 **`8` 項 Z3 QF_BV 檢驗**。

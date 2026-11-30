@@ -1,0 +1,16 @@
+# DESIGN Style Corridor Bounds & Margin Contract (FLOW v10.2.0)
+contract design_style_corridor proved_static 1 1
+  var lo_q16 0 65536
+  var hi_q16 0 65536
+  var val_q16 0 131072
+  var margin_q16 0 65536
+  var headroom_q16 0 65536
+  pre lo_q16 <= hi_q16
+  pre val_q16 <= 65536
+  pre val_q16 >= lo_q16
+  pre val_q16 <= hi_q16
+  post margin_q16 == hi_q16 - lo_q16
+  post headroom_q16 == hi_q16 - val_q16
+  inv margin_q16 >= 0
+  inv headroom_q16 >= 0
+  frame lo_q16

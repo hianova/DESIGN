@@ -13,7 +13,7 @@ GPR_FLAGS   := -std=c17 -O2 -ffreestanding -fno-builtin -fno-stack-protector -mg
 HOST_FLAGS  := -std=c17 -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Iinclude -I$(FLOW_DIR)/core -I$(FLOW_DIR)/sdk
 METAL_FLAGS := -std=c++17 -O2 -Wall -Wextra -Werror -fobjc-arc -framework Metal -framework Foundation
 
-.PHONY: all flow-gen pure-gpr cli metal-gpu z3 lean selftest study audit test clean
+.PHONY: all flow-gen pure-gpr cli metal-gpu z3 lean selftest study audit test v2-test studio clean
 
 all: flow-gen pure-gpr cli metal-gpu
 
@@ -27,6 +27,10 @@ flow-gen:
 	$(FLOW) schema fmt --check spec/design_contract.fspec
 	$(FLOW) schema emit c17 spec/design_contract.fspec include/design_flow_contract.h --discharged
 	$(FLOW) schema emit smt2 spec/design_contract.fspec proofs/design_contract.smt2
+	$(FLOW) schema check spec/design_style_contract.fspec
+	$(FLOW) schema fmt --check spec/design_style_contract.fspec
+	$(FLOW) schema emit c17 spec/design_style_contract.fspec include/design_flow_style_contract.h --discharged
+	$(FLOW) schema emit smt2 spec/design_style_contract.fspec proofs/design_style_contract.smt2
 	@{ echo "/* Generated from include/design_flow_arena.h by Makefile flow-gen */"; \
 	   echo "#ifndef DESIGN_SCHEMA_HASH_H"; \
 	   echo "#define DESIGN_SCHEMA_HASH_H"; \
@@ -64,15 +68,16 @@ metal-gpu:
 z3: flow-gen
 	@test "$$($(Z3) proofs/design_arena_schema.smt2)" = "unsat"
 	@test "$$($(Z3) proofs/design_contract.smt2 | tr '\n' ' ')" = "sat sat unsat "
+	@test "$$($(Z3) proofs/design_style_contract.smt2 | tr '\n' ' ')" = "sat sat unsat "
 	@test "$$($(Z3) proofs/design_mirror_step_equiv.smt2)" = "unsat"
-	@test "$$($(Z3) proofs/design_invariants.smt2 | tr '\n' ' ')" = "sat sat unsat unsat unsat unsat "
-	@echo "Z3_ALL_PROOFS_PASS (arena + contract + mirror-Hilbert equiv + 6 DESIGN invariants)"
+	@test "$$($(Z3) proofs/design_invariants.smt2 | tr '\n' ' ')" = "sat sat unsat unsat unsat unsat unsat unsat "
+	@echo "Z3_ALL_PROOFS_PASS (arena + both contracts + mirror-Hilbert equiv + 8 DESIGN invariants)"
 
 lean:
 	@mkdir -p build/lean/Design
 	$(LEAN) -DwarningAsError=true -o build/lean/Design/DesignTheory.olean theory/lean/Design/DesignTheory.lean
 	LEAN_PATH=build/lean $(LEANCHECKER) Design.DesignTheory
-	@echo "LEAN_PROOFS_PASS (Design.DesignTheory: 8 theorems, 0 sorry, 0 axiom, leanchecker verified)"
+	@echo "LEAN_PROOFS_PASS (Design.DesignTheory: 12 theorems, 0 sorry, 0 axiom, leanchecker verified)"
 
 selftest: cli metal-gpu
 	./build/design_cli selftest
@@ -88,5 +93,11 @@ audit: all lean z3
 
 test: pure-gpr z3 lean selftest audit
 
+v2-test: cli metal-gpu
+	$(PYTHON) tools/test_v2_suite.py
+
+studio: cli metal-gpu
+	$(PYTHON) tools/design_tool.py studio
+
 clean:
-	rm -rf build/*.o build/*.fir build/*.fir2 build/lean build/design_cli build/design_metal_vision include/design_flow_*.h include/design_schema_hash.h proofs/design_*_schema.smt2 proofs/design_contract.smt2 proofs/design_mirror_step_*.smt2
+	rm -rf build/*.o build/*.fir build/*.fir2 build/lean build/design_cli build/design_metal_vision include/design_flow_*.h include/design_flow_style_contract.h include/design_schema_hash.h proofs/design_*_schema.smt2 proofs/design_contract.smt2 proofs/design_style_contract.smt2 proofs/design_mirror_step_*.smt2
